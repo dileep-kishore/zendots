@@ -12,6 +12,7 @@
   "appearance": {
     "theme": "system",
     "animations": true,
+    "iconStyle": "system",
     "interfaceSize": "standard",
     "compactMode": false,
     "compactBarCommands": [
@@ -80,6 +81,8 @@
     "webSearch": true,
     "choices": true,
     "expandsReasoning": false,
+    "usageMenuBar": false,
+    "usageAlerts": true,
     "systemPrompt": "",
     "systemPromptEnabled": true,
     "retentionDays": "forever",
@@ -111,6 +114,7 @@
       "/Volumes/WorkSSD/Work",
       "/Volumes/WorkSSD/Personal"
     ],
+    "includesHiddenFiles": false,
     "ignorePatterns": [],
     "removedDefaultPatterns": [],
     "showInLauncher": false,
