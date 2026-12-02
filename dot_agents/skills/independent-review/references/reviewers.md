@@ -13,7 +13,10 @@ Antigravity allocation is smaller than the Claude and OpenAI allocations, so
 it ranks below them. The same day the user gave Neon a 30-minute deadline
 and brought Carbon back as Neon's first fallback, with Argon after Carbon.
 Use Neon at high: the LBL enterprise Gemini project rejects `xhigh` with
-HTTP 400 through `agy`, though T3 lists it.
+HTTP 400 through `agy`, though T3 lists it. On 2 December 2026 the user
+dropped Argon and set the Gemini seat's order across the work and personal
+accounts, after a 42-agent run used up the lab's weekly Antigravity cap
+(see [Accounts](#accounts)).
 
 | Rank | Reviewer | Family | Seats |
 |---|---|---|---|
@@ -22,7 +25,6 @@ HTTP 400 through `agy`, though T3 lists it.
 | 2 | Gemini 4 Neon, high thinking, through Antigravity | Google | tiers 2-3 |
 | 3 | Grok 4.7, high effort, through Cursor | xAI | tier 3 |
 | - | Gemini 4 Carbon, high thinking, through Antigravity | Google | Neon's fallback in tiers 2-3 |
-| - | Gemini 4 Argon, high thinking, through Antigravity | Google | Carbon's fallback in tiers 2-3 |
 | - | Claude Sonnet 5.5, high effort | Anthropic | extra tier 2 seat when Claude wrote the change |
 
 Rank 1 goes to the frontier model from the other family than the one that
@@ -43,28 +45,100 @@ findings; its calibration rows decide whether it keeps the seat.
 - **Tier 3 (council):** the first three eligible reviewers.
 
 A seat whose reviewer is unavailable goes to the next eligible reviewer.
-The Gemini seat is the exception: only Carbon and then Argon replace Neon,
-under Gemini finders below, and Grok never takes it. With no eligible substitute, leave the seat empty and label the
+The Gemini seat is the exception: only the Gemini order under
+[Accounts](#accounts) fills it, and Grok never takes it. With no eligible substitute, leave the seat empty and label the
 review partial. Say which seat moved or stayed empty, and why.
 
 ## Verifiers
 
 Verifiers settle findings, so they are Claude Opus or Sol only: whichever of
 the two is not the finding reviewer's family, as a fresh native subagent
-when it is the coordinator's own family. A Sonnet finding goes to Sol. When
+when it is the coordinator's own family. A Sol verifier is the exception: it
+always launches on a chosen account, through `delegate_task` in T3 or the
+CLI command outside it, because a native subagent inherits the
+coordinator's login. A Sonnet finding goes to Sol. When
 Sol and Sonnet both raise one failure, no verifier is outside both families:
 verify the two write-ups separately before merging, Sol's with Opus and
 Sonnet's with Sol, and give the merged finding the stronger verdict
 (CONFIRMED, then PLAUSIBLE, then UNVERIFIED, then REFUTED). When one write-up
 is CONFIRMED and the other REFUTED, the merged finding is PLAUSIBLE: report
-both verdicts, and settle it at triage only with code evidence. Never use Neon, Carbon, Argon, or Grok as
+both verdicts, and settle it at triage only with code evidence. Never use Neon, Carbon, or Grok as
 verifiers until the calibration log shows they settle findings reliably.
+
+## Accounts
+
+The user has a work and a personal account for Codex and for Antigravity.
+Each seat starts on the work account. Inside T3, find the instances by
+display name in `orchestrator_capabilities`, because the instance IDs differ
+between hosts:
+
+| Provider | Work instance | Personal instance |
+|---|---|---|
+| Codex | `ChatGPT - Work` | `Codex` |
+| Antigravity | `Antigravity` | `Antigravity - Personal` |
+
+**Codex seats** (Sol as finder or verifier): launch on the work instance.
+Relaunch the same brief on the personal instance when the work run fails
+with a usage-limit or quota error (the error or report names a usage limit,
+quota, rate limit, credits, HTTP 429, or `RESOURCE_EXHAUSTED`) or with a
+sign-in error as defined below. Any other Codex failure follows the seat's
+usual rules. Outside T3, the work account
+is `CODEX_HOME=~/.codex_work` and the personal account is
+`env -u CODEX_HOME`; on a host without `~/.codex_work`, start on the
+personal account and say so.
+
+**The Gemini seat** tries these steps in order, each with the same brief and
+a reading budget rendered for its own deadline:
+
+1. Neon on the work account
+2. Neon on the personal account
+3. Carbon on the work account
+4. Carbon on the personal account
+
+Move to the next step on any failure: a usage-limit or quota error, any
+other error, a failed launch, a report without the completion token, a task
+that ends without a report, or a missed deadline. `agy usage` and T3's usage
+bars do not show the lab's per-user cap, so never skip the work account
+because a usage report looks full or empty. A work step runs through T3's
+work instance, or through `agy` when that instance cannot run child tasks
+or lacks the model, as [Gemini finders](#gemini-finders) says; a work step
+whose launch fails on both routes counts as one failure. A personal step
+runs only through T3: skip it without launching when the personal instance
+does not advertise the model (check with `search: "gemini-4"`). On 2
+December 2026 the user disabled `Antigravity - Personal` on both Macs, and
+a disabled instance advertises no models. A usage-limit or quota error applies to every model on that
+account, so skip that account's remaining steps. When every step is used
+up, the seat stays empty and the review is partial.
+
+**One Antigravity login per Mac:** the Antigravity runtime keeps its Google
+login in the macOS keychain, which every T3 Antigravity instance and the
+`agy` CLI share. T3's per-instance profile does not separate it, so signing
+in one instance signs in all of them. Never ask the user to sign in
+`Antigravity - Personal`. When the work instance or `agy models` lists
+only Hydrogen, the Mac is signed in to the personal account: treat it as a
+sign-in error for the work account.
+
+**Sign-in errors:** when a run fails with HTTP 401, `UNAUTHENTICATED`, an
+expired or missing login, or a request to sign in, or when an unfiltered
+`orchestrator_capabilities` listing (no `search`) shows the instance with no
+models, move on as above and tell the user in the final report which
+instance on which host needs signing in again. A filtered listing only shows
+which models match the search, never a sign-in problem. The fix is T3 →
+Settings → Providers, or for the Codex CLI `CODEX_HOME=~/.codex_work codex
+login` (work) or `env -u CODEX_HOME codex login` (personal). For
+Antigravity, the user runs `agy`, types `/logout`, and signs in again with
+the work account.
+
+Report each account switch with the reason and the replaced run's elapsed
+time.
 
 ## Gemini finders
 
 Inside T3, launch Gemini finders with `delegate_task` like the other
 finders. Use the `agy` CLI outside T3, or when `orchestrator_capabilities`
-marks Antigravity unable to run child tasks or lacks the model. The default
+marks the work Antigravity instance unable to run child tasks or lacks the
+model. `agy` uses the Mac's one Antigravity login, which should be the
+work account, so outside T3 the personal steps are skipped. The default
 listing shows at most eight models per provider, so call it with
 `search: "gemini-4"` before deciding a model is missing. When T3 lacks a
 model that `agy models` lists, launch it through `agy` and tell the user
@@ -85,7 +159,7 @@ and propose moving Gemini back to `agy` for the user's approval.
 
 Every Gemini finder gets the bundle and rules in the
 [reading budget](reading-budget.md), and a deadline from launch: 30 minutes
-for Neon and Carbon, 20 for Argon. Most of their time is a few long thinking turns
+for Neon and Carbon. Most of their time is a few long thinking turns
 that print nothing, so through `agy` judge progress by the event stream, not
 by silence. Fall back at once when a T3 task fails or its report lacks the
 completion token, or, through `agy`, when the stream shows an `ERROR` step
@@ -100,13 +174,12 @@ deadline. When another finder's completion wakes the coordinator after a
 Gemini task's deadline has passed, cancel that task with `task_cancel` and
 fall back as below.
 
-In tiers 2 and 3, at Neon's deadline, stop it and launch Carbon with the
-same brief and a reading budget rendered for Carbon's own deadline, into
-that seat. Do the same at once when Neon is unavailable or its launch fails.
-At Carbon's deadline, or when Carbon is unavailable or fails to launch, stop
-it and launch Argon the same way. If Argon misses its deadline too, the seat
-stays empty and the review is partial. A seat that runs all three can take
-80 minutes.
+In tiers 2 and 3, at a Gemini step's deadline, stop it and launch the next
+step of the Gemini order under [Accounts](#accounts) into that seat. Errors
+and failed launches move on at once, so only stalled runs spend their full
+30 minutes; a seat whose four steps all stall can take two hours. The
+review's overall deadline stretches to cover the Gemini steps still
+running.
 
 Report a seat as fallen back with each replaced reviewer's elapsed time, and
 keep each replaced reviewer's calibration row with `findings` empty.
@@ -180,10 +253,9 @@ report: save it unchanged to the report path.
 
 | Reviewer | T3 `target` | CLI |
 |---|---|---|
-| Sol | `providerInstanceId: "codex"`, `model: "gpt-6.2-sol"`, `options: {reasoningEffort: "high"}` | `codex exec -C <checkout> -s read-only -m gpt-6.2-sol -c model_reasoning_effort=high --ephemeral -o <report> "<prompt>"` |
-| Argon | `providerInstanceId: "antigravity"`, `model: "gemini-4-argon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-argon-high --add-dir <private dir> --output-format stream-json --print-timeout 20m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
-| Neon | `providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-neon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
-| Carbon | `providerInstanceId: "antigravity"`, `model: "gemini-4-carbon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-carbon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
+| Sol | `providerInstanceId:` the Codex instance for the account, `model: "gpt-6.2-sol"`, `options: {reasoningEffort: "high"}` | `CODEX_HOME=~/.codex_work codex exec -C <checkout> -s read-only -m gpt-6.2-sol -c model_reasoning_effort=high --ephemeral -o <report> "<prompt>"`; for the personal account, the same command with `env -u CODEX_HOME` in place of `CODEX_HOME=~/.codex_work`, so an inherited work home cannot leak in |
+| Neon | `providerInstanceId:` the Antigravity instance for the step, `model: "gemini-4-neon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-neon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
+| Carbon | `providerInstanceId:` the Antigravity instance for the step, `model: "gemini-4-carbon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-carbon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
 | Claude Sonnet | `providerInstanceId: "claudeAgent"`, `model: "claude-sonnet-5-5"`, `options: {effort: "high"}` | `env -u ANTHROPIC_API_KEY claude -p --model claude-sonnet-5-5 --effort high --permission-mode plan "<prompt>" > <report>` |
 | Grok | `providerInstanceId: "cursor"`, `model: "grok-4.7"`, `options: {reasoning_effort: "high", fastMode: false}` | `cursor-agent -p --trust --mode plan --model grok-4.7-high --output-format text "<prompt>" > <report>`, run from the checkout |
 | Claude Opus | `providerInstanceId: "claudeAgent"`, `model: "claude-opus-5-5"`, `options: {effort: "high"}` | `env -u ANTHROPIC_API_KEY claude -p --model claude-opus-5-5 --effort high --permission-mode plan "<prompt>" > <report>` |
@@ -237,7 +309,9 @@ means unknown; never fill old rows with `0`.
 `unique_confirmed` counts CONFIRMED findings no other finder raised.
 `ungrounded` counts the report's ungrounded citations by the definition in
 [grounding.md](grounding.md); leave it empty for a seat with no report.
-`model` names the model that ran, not the seat it filled. Strip tabs and
+`model` names the model that ran, not the seat it filled. `route` names the
+launch route and, for Codex and Antigravity, the account: `t3-work`,
+`t3-personal`, `cli-work`, or `cli-personal`. Strip tabs and
 newlines from cells. When a reviewer has about ten rows, report its
 confirmed and unique rates and its median minutes, and propose a roster change
 if they support one; the user approves changes to this file.

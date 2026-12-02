@@ -23,16 +23,16 @@ family that wrote the change and gives each reviewer's launch route.
 - **Tier 1**, the default: one finder, GPT-6.2 Sol when Claude wrote the
   change and Claude Opus 5.5 when Codex wrote it.
 - **Tier 2**: two cross-family finders, adding Gemini 4 Neon, plus Claude
-  Sonnet 5.5 when Claude wrote the change. Gemini 4 Carbon takes Neon's seat
-  when Neon misses its deadline, and Gemini 4 Argon takes it when Carbon
-  misses too.
+  Sonnet 5.5 when Claude wrote the change. The Gemini seat tries Neon on the
+  work account, Neon on the personal account, Carbon on the work account,
+  then Carbon on the personal account.
   Move up to it without asking
   when the change is large (roughly 1,000+ changed lines) or touches
   authentication, authorization, persistent data or migrations, money, or
   concurrency; for a design review; and when the user asks for a dual, total,
   pair, or deep review.
 - **Tier 3**, the council: three finders, adding Grok 4.7 to tier 2's
-  cross-family pair, with the same Neon, Carbon, Argon fallback order. Only
+  cross-family pair, with the same Gemini fallback order. Only
   when the user asks for a council.
 
 Shape is separate from tier. Each finder reviews the whole scope by default.
@@ -154,7 +154,9 @@ Launch each finder by the route
 
 - **T3 Code:** `delegate_task` with the roster's target, one task per finder,
   Gemini finders included. Gemini finders always get the context bundle,
-  and fall back to the `agy` CLI as the roster's Gemini section says.
+  and fall back to the `agy` CLI as the roster's Gemini section says. Codex
+  and Antigravity seats start on the work account and move to the personal
+  account as the roster's Accounts section says.
 - **Native subagents:** for a seat in the coordinator's own family. Start with
   no inherited conversation, supplying only the brief and checkout. Use
   read-only permissions when supported. Reviewers should perform their own
