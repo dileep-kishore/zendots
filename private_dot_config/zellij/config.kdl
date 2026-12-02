@@ -695,7 +695,7 @@ plugins {
         command_wbgit_rendermode "dynamic"
         datetime "{format}"
         datetime_format "%a, %d %b"
-        datetime_timezone "America/New_York"
+        datetime_timezone "America/Los_Angeles"
     }
 }
 // Plugins to load in the background when a new session starts
