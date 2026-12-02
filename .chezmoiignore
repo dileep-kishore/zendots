@@ -81,6 +81,8 @@ Library/LaunchAgents/com.dkishore.hindsight-api.plist
 .hindsight/state
 .agents/skills/hindsight-coding-agent
 .claude/skills/hindsight-coding-agent
+.agents/skills/hindsight-coding-agent-setup
+.claude/skills/hindsight-coding-agent-setup
 # NERSC is not a Hindsight client.
 {{- if eq .chezmoi.homeDir "/global/homes/d/dkishore" }}
 .hindsight
