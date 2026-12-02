@@ -53,10 +53,10 @@ review partial. Say which seat moved or stayed empty, and why.
 
 Verifiers settle findings, so they are Claude Opus or Sol only: whichever of
 the two is not the finding reviewer's family, as a fresh native subagent
-when it is the coordinator's own family. A Sol verifier is the exception: it
-always launches on a chosen account, through `delegate_task` in T3 or the
-CLI command outside it, because a native subagent inherits the
-coordinator's login. A Sonnet finding goes to Sol. When
+when it is the coordinator's own family. Sol is the exception, as finder
+or verifier: it always launches on a chosen account, through
+`delegate_task` in T3 or the CLI command outside it, because a native
+subagent inherits the coordinator's login. A Sonnet finding goes to Sol. When
 Sol and Sonnet both raise one failure, no verifier is outside both families:
 verify the two write-ups separately before merging, Sol's with Opus and
 Sonnet's with Sol, and give the merged finding the stronger verdict
@@ -91,9 +91,9 @@ personal account and say so.
 a reading budget rendered for its own deadline:
 
 1. Neon on the work account
-2. Neon on the personal account
+2. Neon on the personal account, skipped while Antigravity is work only
 3. Carbon on the work account
-4. Carbon on the personal account
+4. Carbon on the personal account, skipped while Antigravity is work only
 
 Move to the next step on any failure: a usage-limit or quota error, any
 other error, a failed launch, a report without the completion token, a task
@@ -102,11 +102,11 @@ bars do not show the lab's per-user cap, so never skip the work account
 because a usage report looks full or empty. A work step runs through T3's
 work instance, or through `agy` when that instance cannot run child tasks
 or lacks the model, as [Gemini finders](#gemini-finders) says; a work step
-whose launch fails on both routes counts as one failure. A personal step
-runs only through T3: skip it without launching when the personal instance
-does not advertise the model (check with `search: "gemini-4"`). On 2
-December 2026 the user disabled `Antigravity - Personal` on both Macs, and
-a disabled instance advertises no models. A usage-limit or quota error applies to every model on that
+whose launch fails on both routes counts as one failure. Skip the personal
+steps without launching, even when `Antigravity - Personal` lists the
+model: it shares the work login, as the next paragraph says, so on 2
+December 2026 the user chose work only for Antigravity and disabled that
+instance on both Macs. A usage-limit or quota error applies to every model on that
 account, so skip that account's remaining steps. When every step is used
 up, the seat stays empty and the review is partial.
 
@@ -123,7 +123,9 @@ expired or missing login, or a request to sign in, or when an unfiltered
 `orchestrator_capabilities` listing (no `search`) shows the instance with no
 models, move on as above and tell the user in the final report which
 instance on which host needs signing in again. A filtered listing only shows
-which models match the search, never a sign-in problem. The fix is T3 →
+which models match the search, never a sign-in problem, with one exception:
+a work `Antigravity` instance whose `search: "gemini-4"` listing holds only
+Hydrogen is the wrong-login case above. The fix is T3 →
 Settings → Providers, or for the Codex CLI `CODEX_HOME=~/.codex_work codex
 login` (work) or `env -u CODEX_HOME codex login` (personal). For
 Antigravity, the user runs `agy`, types `/logout`, and signs in again with

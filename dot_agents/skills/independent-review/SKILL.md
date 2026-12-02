@@ -25,7 +25,8 @@ family that wrote the change and gives each reviewer's launch route.
 - **Tier 2**: two cross-family finders, adding Gemini 4 Neon, plus Claude
   Sonnet 5.5 when Claude wrote the change. The Gemini seat tries Neon on the
   work account, Neon on the personal account, Carbon on the work account,
-  then Carbon on the personal account.
+  then Carbon on the personal account, and skips the personal steps while
+  Antigravity is work only.
   Move up to it without asking
   when the change is large (roughly 1,000+ changed lines) or touches
   authentication, authorization, persistent data or migrations, money, or
@@ -155,9 +156,12 @@ Launch each finder by the route
 - **T3 Code:** `delegate_task` with the roster's target, one task per finder,
   Gemini finders included. Gemini finders always get the context bundle,
   and fall back to the `agy` CLI as the roster's Gemini section says. Codex
-  and Antigravity seats start on the work account and move to the personal
-  account as the roster's Accounts section says.
-- **Native subagents:** for a seat in the coordinator's own family. Start with
+  seats start on the work account and move to the personal account, and
+  Antigravity seats stay on the work account, as the roster's Accounts
+  section says.
+- **Native subagents:** for a seat in the coordinator's own family, except a
+  Sol seat, which launches on a chosen account as the roster's Verifiers
+  section says. Start with
   no inherited conversation, supplying only the brief and checkout. Use
   read-only permissions when supported. Reviewers should perform their own
   review without recursively launching reviewers.
