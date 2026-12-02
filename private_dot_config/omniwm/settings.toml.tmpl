@@ -1,3 +1,5 @@
+{{- /* macmini drives one ASUS VG289; the MacBook uses the MPG491CX OLED above its built-in display. */ -}}
+{{- $mini := eq (includeTemplate "host-alias" .) "macmini" -}}
 schemaVersion = 5
 
 [appearance]
@@ -57,7 +59,7 @@ followsMouse = false
 followsMouseOnlyFullyVisible = false
 followsWindowToMonitor = false
 lockModifier = "off"
-moveCrossesMonitorAtEdge = true
+moveCrossesMonitorAtEdge = {{ not $mini }}
 moveMouseToFocusedWindow = true
 raiseOnMouseFocus = false
 
@@ -127,6 +129,7 @@ shell = "system"
 shellExecutable = ""
 terminal = "terminal"
 
+{{ if not $mini -}}
 [monitors]
 
 [[monitors.ranking]]
@@ -137,6 +140,7 @@ name = "MPG491CX OLED"
 displayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
 name = "Built-in Retina Display"
 
+{{ end -}}
 [mouseWarp]
 constrainToArrangement = false
 enabled = true
@@ -211,7 +215,7 @@ position = "top"
 widthPercent = 100.0
 
 [routing]
-mode = "macOS"
+mode = "{{ if $mini }}custom{{ else }}macOS{{ end }}"
 
 [[routing.arrangements]]
 id = "2D70DCDE-060E-46E8-A8EC-42BAB8563DE6"
@@ -228,6 +232,7 @@ gridRow = 1
 monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
 monitorName = "Built-in Retina Display"
 
+{{ if not $mini -}}
 [[routing.arrangements]]
 id = "3C4E1C0F-411D-4405-8F97-B80CF549D624"
 
@@ -243,6 +248,7 @@ gridRow = 1
 monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
 monitorName = "Built-in Retina Display"
 
+{{ end -}}
 [scratchpads]
 
 [scratchpads.labels]
@@ -1395,7 +1401,15 @@ layoutType = "niri"
 name = "2"
 
 [workspaces.monitorAssignment]
+{{- if $mini }}
+type = "specificDisplay"
+
+[workspaces.monitorAssignment.output]
+displayUUID = "DE1787A3-3471-40C5-B4DF-DDCB707A3C84"
+name = "ASUS VG289"
+{{- else }}
 type = "secondary"
+{{- end }}
 
 [[workspaces]]
 id = "BEB842B5-E894-4791-9FD1-397C3CDD3538"
@@ -1403,7 +1417,15 @@ layoutType = "niri"
 name = "3"
 
 [workspaces.monitorAssignment]
+{{- if $mini }}
+type = "specificDisplay"
+
+[workspaces.monitorAssignment.output]
+displayUUID = "DE1787A3-3471-40C5-B4DF-DDCB707A3C84"
+name = "ASUS VG289"
+{{- else }}
 type = "secondary"
+{{- end }}
 
 [[workspaces]]
 id = "248AA883-2261-4D45-943C-79C0E46A232B"
@@ -1459,4 +1481,12 @@ layoutType = "default"
 name = "10"
 
 [workspaces.monitorAssignment]
+{{- if $mini }}
+type = "specificDisplay"
+
+[workspaces.monitorAssignment.output]
+displayUUID = "DE1787A3-3471-40C5-B4DF-DDCB707A3C84"
+name = "ASUS VG289"
+{{- else }}
 type = "secondary"
+{{- end }}
