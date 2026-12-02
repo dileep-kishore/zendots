@@ -25,6 +25,10 @@ gtk-titlebar = false
 gtk-wide-tabs = false
 # gtk-toolbar-style = flat
 # gtk-titlebar-style = tabs
+{{- if eq .chezmoi.os "linux" }}
+# io_uring waits count as IO stall in /proc/pressure/io, so idle windows made T3 report tsuki as overloaded.
+async-backend = epoll
+{{- end }}
 
 window-padding-x = 0
 window-padding-y = 0
