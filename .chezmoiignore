@@ -63,6 +63,8 @@ Library
 .config/karabiner
 .aerospace.toml
 .config/omniwm
+.local/bin/omniwm-cheatsheet
+.local/share/omniwm-cheatsheet
 .config/sketchybar
 .config/tinycast
 .zprofile

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Toggles the floating OmniWM shortcut panel. Karabiner runs this on Hyper+/.
+set -euo pipefail
+
+src="$HOME/.local/share/omniwm-cheatsheet/main.swift"
+# The binary name stays under 16 characters so `pkill -x` can match it.
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/omniwm-cheatsheet/wm-keys-panel"
+
+if /usr/bin/pkill -x wm-keys-panel; then
+	exit 0
+fi
+
+if [[ ! -x $bin || $src -nt $bin ]]; then
+	mkdir -p "${bin%/*}"
+	/usr/bin/swiftc -O "$src" -o "$bin"
+fi
+
+"$bin" >/dev/null 2>&1 &

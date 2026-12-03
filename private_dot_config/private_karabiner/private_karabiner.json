@@ -23,6 +23,19 @@
                         ]
                     },
                     {
+                        "description": "Hyper+/ toggles the OmniWM shortcut panel",
+                        "manipulators": [
+                            {
+                                "from": {
+                                    "key_code": "slash",
+                                    "modifiers": { "mandatory": ["left_control", "left_option", "left_command"] }
+                                },
+                                "to": [{ "shell_command": "\"$HOME/.local/bin/omniwm-cheatsheet\"" }],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
                         "description": "Right Command to Control+Option+Command",
                         "manipulators": [
                             {

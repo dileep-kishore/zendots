@@ -51,6 +51,19 @@ independent of this macOS configuration.
 | F | Jump between floating and tiled windows |
 | M / Shift+M | Name the focused window with a mark / remove a mark |
 | T | Toggle tabbed column |
+| / | Show or hide the shortcut panel (Esc also hides it) |
+
+Hyper+/ is a Karabiner rule, not an OmniWM hotkey, because OmniWM cannot
+place a floating window at a chosen position. Karabiner runs
+`~/.local/bin/omniwm-cheatsheet`, which compiles
+`~/.local/share/omniwm-cheatsheet/main.swift` with `swiftc` on first use and
+whenever the source changes. The panel reads the bound hotkeys from
+`~/.config/omniwm/settings.toml` each time it opens and sits in the bottom
+right of the screen under the pointer, at 20% of its width and 50% of its
+height. Add a label for a newly bound hotkey to the `labels` table in
+`main.swift`; an unlabeled hotkey appears under Other by its id. Avoid
+Hyper+Shift+Comma and Hyper+Shift+Period: macOS reserves them for
+sysdiagnose.
 
 Hyper excludes Shift, so Hyper+Shift+number is distinct from Hyper+number.
 J/K use `focusWindowOrWorkspaceDown` / `focusWindowOrWorkspaceUp`, matching
