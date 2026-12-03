@@ -121,9 +121,9 @@ let base = hex(0x1E1E2E), text = hex(0xCDD6F4), subtext = hex(0xA6ADC8), mauve =
 
 func render(_ rows: [String: [Row]], width: CGFloat) -> NSAttributedString {
     let out = NSMutableAttributedString()
-    let mono = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-    let body = NSFont.systemFont(ofSize: 13)
-    let keyColumn = min(200, width * 0.45)
+    let mono = NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
+    let body = NSFont.systemFont(ofSize: 15)
+    let keyColumn = min(230, width * 0.45)
     let rowStyle = NSMutableParagraphStyle()
     rowStyle.tabStops = [NSTextTab(textAlignment: .left, location: keyColumn)]
     rowStyle.headIndent = keyColumn
@@ -132,12 +132,12 @@ func render(_ rows: [String: [Row]], width: CGFloat) -> NSAttributedString {
     headStyle.paragraphSpacingBefore = 10
     headStyle.paragraphSpacing = 4
     out.append(NSAttributedString(string: "OmniWM shortcuts\n", attributes: [
-        .font: NSFont.systemFont(ofSize: 17, weight: .semibold), .foregroundColor: text,
+        .font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: text,
     ]))
     for section in sections {
         guard let list = rows[section], !list.isEmpty else { continue }
         out.append(NSAttributedString(string: section + "\n", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .bold), .foregroundColor: mauve, .paragraphStyle: headStyle,
+            .font: NSFont.systemFont(ofSize: 15, weight: .bold), .foregroundColor: mauve, .paragraphStyle: headStyle,
         ]))
         for row in list {
             out.append(NSAttributedString(string: row.keys, attributes: [
