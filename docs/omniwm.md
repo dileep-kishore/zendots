@@ -45,6 +45,7 @@ independent of this macOS configuration.
 | Return | Toggle the Quake Terminal (Ghostty) |
 | O | Overview |
 | Period / Comma | Cycle column width forward / backward |
+| W / N | Widen / narrow the column by 5% |
 | C | Center the column |
 | V | Toggle floating |
 | F | Jump between floating and tiled windows |
@@ -149,7 +150,7 @@ changes.
 
 ## Maintaining the config
 
-Edit `private_dot_config/omniwm/settings.toml` or
+Edit `private_dot_config/omniwm/settings.toml.tmpl` or
 `private_dot_config/omniwm/shell/shell.toml` in this repo, then preview and
 apply the destination paths above on macOS. Chezmoi ignores this config on
 Linux. Preserve workspace IDs and every hotkey ID, including Unassigned
