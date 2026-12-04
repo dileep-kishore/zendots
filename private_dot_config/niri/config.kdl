@@ -125,6 +125,8 @@ spawn-at-startup "awww-daemon"
 spawn-at-startup "google-chrome-stable"
 spawn-at-startup "ghostty"
 spawn-sh-at-startup "sleep 4 && grok-bot"
+// The Macs reach tsuki's T3 server through T3 Connect only while this app runs.
+spawn-sh-at-startup "sleep 4 && t3code-nightly"
 // Stagger these behind the main browser above. Launched in parallel they race
 // for Chromium's profile singleton, and the loser deletes SingletonLock on
 // exit, leaving the survivor with no singleton. Every later launch then starts
