@@ -1,0 +1,8 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Reloads the codex-shadow-clean watcher when its plist changes.
+# {{ include "private_Library/LaunchAgents/com.dkishore.codex-shadow-clean.plist.tmpl" | sha256sum }}
+plist="$HOME/Library/LaunchAgents/com.dkishore.codex-shadow-clean.plist"
+launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+{{- end }}

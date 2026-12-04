@@ -1,0 +1,33 @@
+#!/bin/sh
+# Delete per-account Codex caches that Codex rewrote as regular files inside a
+# T3 Code shadow home. T3 expects every shared entry there to be a symlink to
+# ~/.codex and disables the provider when one is a regular file
+# (pingdotgg/t3code#26811). Retire this once T3 treats these files as private.
+#
+# Usage: codex-shadow-clean [shadow-home ...]   (default: ~/.codex_work)
+
+set -u
+
+# Each cache is signed for one ChatGPT account and Codex fetches it again on
+# demand. T3 only links names that exist in the shared home, so a cache with
+# no shared counterpart cannot conflict and is kept.
+caches="cloud-config-bundle-cache.json cloud-requirements-cache.json"
+shared="$HOME/.codex"
+
+[ "$#" -gt 0 ] || set -- "$HOME/.codex_work"
+
+for home in "$@"; do
+	[ -d "$home" ] || continue
+	# Never touch the shared home itself.
+	if [ "$(cd "$home" && pwd -P)" = "$(cd "$shared" 2>/dev/null && pwd -P)" ]; then
+		echo "codex-shadow-clean: refusing to clean the shared home $home" >&2
+		continue
+	fi
+	for name in $caches; do
+		path="$home/$name"
+		[ -e "$shared/$name" ] || [ -L "$shared/$name" ] || continue
+		if [ -f "$path" ] && [ ! -L "$path" ]; then
+			rm -f "$path" && echo "$(date '+%Y-%m-%dT%H:%M:%S') removed $path"
+		fi
+	done
+done

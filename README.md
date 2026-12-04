@@ -288,6 +288,20 @@ plugin marketplaces or perform remote MCP login. The
 [dated agent maintenance record](docs/maintenance/2026-10-20-agent-updates.md)
 describes the last recorded cross-host checks, not reproducible package pins.
 
+On macOS, the `com.dkishore.codex-shadow-clean` launchd agent watches
+`~/.codex_work`, the shadow home of T3 Code's `ChatGPT - Work` Codex provider.
+Codex rewrites `cloud-config-bundle-cache.json` there as a regular file, and T3
+disables the provider when a shared entry is not a symlink
+([pingdotgg/t3code#26811](https://github.com/pingdotgg/t3code/issues/26811)).
+The agent runs `codex-shadow-clean` on each change and every 15 minutes. The
+script deletes that per-account cache when `~/.codex` has one of the same
+name, so T3 can link it again, and logs each deletion to
+`~/.local/state/codex-shadow-clean.log`. A scoped apply skips the hook that
+loads the agent, and a scoped apply that lists the hook runs it before
+writing the files. Apply the two files first, then load the agent with a
+second command, `chezmoi apply ~/.chezmoiscripts/52_codex-shadow-clean.sh`.
+Remove the agent once T3 keeps these caches private.
+
 After repository synchronization, preview the selected destination paths and
 apply only after approval. Do not chain a pull with a broad apply.
 

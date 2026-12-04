@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs codex-shadow-clean when the ChatGPT - Work shadow home changes, and
+     every 15 minutes because launchd can miss WatchPaths events. A T3
+     provider rebuild within launchd's 10-second throttle can still see the
+     rewritten cache. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.dkishore.codex-shadow-clean</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ .chezmoi.homeDir }}/.local/bin/codex-shadow-clean</string>
+    <string>{{ .chezmoi.homeDir }}/.codex_work</string>
+  </array>
+  <key>WatchPaths</key>
+  <array>
+    <string>{{ .chezmoi.homeDir }}/.codex_work</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>900</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>{{ .chezmoi.homeDir }}/.local/state/codex-shadow-clean.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{ .chezmoi.homeDir }}/.local/state/codex-shadow-clean.log</string>
+</dict>
+</plist>

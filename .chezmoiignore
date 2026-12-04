@@ -64,6 +64,7 @@ Library
 .aerospace.toml
 .config/omniwm
 .local/bin/omniwm-cheatsheet
+.local/bin/codex-shadow-clean
 .local/share/omniwm-cheatsheet
 .config/sketchybar
 .config/tinycast
