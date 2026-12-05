@@ -133,7 +133,7 @@ spawn-sh-at-startup "sleep 4 && t3code-nightly"
 // a second browser on the locked profile: "Something went wrong when opening
 // your profile."
 spawn-sh-at-startup "sleep 6 && google-chrome-stable --app='https://app.superlist.com/'"
-spawn-sh-at-startup "sleep 8 && google-chrome-stable --app='https://linear.app/dkishore-lifecycles/inbox'"
+spawn-sh-at-startup "sleep 8 && google-chrome-stable --app='https://linear.app/'"
 spawn-sh-at-startup "sleep 4 && notion-app"
 spawn-at-startup "awww-daemon"
 spawn-at-startup "vicinae" "server"

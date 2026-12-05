@@ -56,7 +56,7 @@ menu:
         cmd: google-chrome-stable --app="https://app.superlist.com/"
       - key: l
         desc: Linear
-        cmd: google-chrome-stable --app="https://linear.app/dkishore-lifecycles/inbox"
+        cmd: google-chrome-stable --app="https://linear.app/"
       - key: e
         desc: Excalidraw
         cmd: google-chrome-stable --app="https://app.excalidraw.com/dashboard"
