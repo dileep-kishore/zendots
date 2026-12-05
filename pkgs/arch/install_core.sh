@@ -144,6 +144,7 @@ echo -e "${BLUE}========================================${NC}"
 
 # AUR packages (paru)
 AUR_PACKAGES=(
+    1password-cli
     maplemono-nf-unhinted
     carapace-bin
     git-extras
