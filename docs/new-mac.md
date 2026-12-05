@@ -29,11 +29,11 @@ On the new Mac:
    without it, macOS blocks SSH from writing into `~/Documents` and
    `~/Downloads`. Turn on FileVault under Privacy & Security, matching macmini.
    Sign in to the App Store so `mas` can install App Store apps.
-2. Install Homebrew from <https://brew.sh>, then chezmoi, uv (several chezmoi
-   templates run as uv scripts), and the network tools:
+2. Install Homebrew from <https://brew.sh>, then chezmoi, age, uv (several
+   chezmoi templates run as uv scripts), and the network tools:
 
    ```bash
-   brew install chezmoi uv
+   brew install chezmoi age uv
    brew install --cask tailscale-app syncthing-app
    ```
 
@@ -76,8 +76,11 @@ On macmini:
    bash ~/zendots/pkgs/macos/provision.sh macbook
    ```
 
-   The script copies the chezmoi age key and config, SSH keys, Zotero,
-   Pictures, and the Vorssaint and BetterDisplay preferences. It writes
+   The script copies the shared hybrid age identity at
+   `~/.config/chezmoi/key.txt` and the chezmoi config that selects Homebrew's
+   external `age` binary. Install `age` in step 2 before chezmoi reads the
+   encrypted files. The script also copies SSH keys, Zotero, Pictures, and the
+   Vorssaint and BetterDisplay preferences. It writes
    `~/.config/work-sync/host`, runs `work-sync add-device macbook`, and waits
    until `~/zendots` is up to date on the new Mac. Quit Zotero first. Rerunning
    it skips what is already there, resumes an interrupted copy, and never

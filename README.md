@@ -69,8 +69,17 @@ chezmoi init --source "$HOME/zendots" git@github.com:dileep-kishore/zendots.git
 
 Keep this checkout at `~/zendots`: the `work-sync` launcher uses that path.
 The repository's `chezmoi.toml` is an example configuration, not an automatically
-deployed chezmoi config. Encrypted secrets require a separately provisioned age
-identity; do not copy another host's secrets or private manifest into a new setup.
+deployed chezmoi config. Before applying encrypted files, provision the shared
+hybrid identity at `~/.config/chezmoi/key.txt` and install age 1.3 or later. In the
+local chezmoi config, set `useBuiltinAge = false` and point `age.command` at
+`/opt/homebrew/bin/age` on macOS or `/usr/bin/age` on CachyOS. The Mac
+provisioning script copies the identity and config together. Keep host-specific
+secrets and private manifests separate.
+
+The Macs keep a passphrase-encrypted recovery archive under
+`~/.config/chezmoi/recovery/`. Keep its passphrase separately. To list the
+archive without extracting private keys, run
+`gpg --decrypt "$archive" | tar -tf -` with `archive` set to its path.
 
 On macOS, install the reviewed Brewfile:
 

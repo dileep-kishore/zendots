@@ -61,6 +61,7 @@ PACMAN_PACKAGES=(
     gnome-keyring
     libsecret
     blueman
+    age
     aichat
     aria2
     atuin
