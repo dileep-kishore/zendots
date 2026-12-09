@@ -252,7 +252,8 @@ HEAD it was last checked at. CONFIRMED,
 PLAUSIBLE, and UNVERIFIED findings start `open`. REFUTED ones start
 `dismissed` with the refuting file:line, or `dismissed (ungrounded)` when
 the only failing gate was a missing citation, and a finding the user
-dismisses records the user's reason.
+dismisses records the user's reason. Triage moves a finding the fix bar
+declines to `declined` with its reason.
 
 Never give the ledger to finders: they review unseeded. Reconcile it after
 they finish, while merging duplicates:
@@ -268,9 +269,11 @@ they finish, while merging duplicates:
   reverification, and the report lists it as carried forward.
 - A new finding with the same failure as an open one is that ledger finding,
   verified once, keeping its ID.
-- A new finding with the same failure as a dismissed one is not raised again
-  unless the new code makes it worse. List it with REFUTED findings as
-  previously dismissed, with the reason. A `dismissed (ungrounded)` finding
+- A new finding with the same failure as a dismissed or declined one is not
+  raised again unless the new code makes it worse or a changed intent now
+  covers its trigger. List a dismissed one with REFUTED findings as
+  previously dismissed, with the reason; a declined one stays once in the
+  follow-ups as previously declined. A `dismissed (ungrounded)` finding
   suppresses nothing: a new grounded finding of that failure is verified as
   new.
 
@@ -293,12 +296,13 @@ unproven safety fact is a coverage gap and refutes no finding.
 
 Present a one-line verdict, then the safety facts, then CONFIRMED findings,
 then PLAUSIBLE and UNVERIFIED ones labeled with the step left unproven, most
-severe first. Give
+severe first. Declined findings appear only in the follow-ups. Give
 each its location, trigger, evidence and its method (source trace, executed
 reproduction, or both), repro, smallest fix, and finder and verifier
 attribution. On a repeat review, list ledger findings carried
 forward or newly fixed after them. List REFUTED findings one line each with
-the refuting file:line. Then coverage: the tier and shape, each seat's
+the refuting file:line, and declined findings one line each as follow-ups
+with the fix bar's reason. Then coverage: the tier and shape, each seat's
 reviewer and route, any seat that fell back or was quarantined and why, the
 ungrounded citations per report, the concern map, lenses run or skipped, what no one
 could verify, whether the approved `REVIEW.md` override applied, and each
@@ -315,24 +319,49 @@ removing the wrong path, then a type, then a lint or CI check, then a test,
 and fall back to a written rule only with the reason. Write it only after
 the user approves.
 
-A review request does not authorize fixes, commits, or pushes. If fixes were
-already requested, fix CONFIRMED findings and settle each PLAUSIBLE one by
-fixing it or recording why not; otherwise present the findings for decision.
-A P0 to P2 finding that stays UNVERIFIED stays `open`, and the report names
-it. When the fix for a CONFIRMED finding touches more than one file, send
-it to a fresh verifier as a fix check
-([references/verify-brief.md](references/verify-brief.md)). After each fix,
-update the finding's ledger row: `fixed` with the fix's file:line and the
-check or verdict that proves it, or still `open`.
+A review request does not authorize fixes, commits, or pushes; without one,
+present the findings for decision. When fixes were requested, or the global
+instructions run this review after a build, the fix round runs without asking
+the user which findings to take: apply the fix bar below and report what was
+fixed and what was declined. A design review of a spec fixes as
+[references/design-review.md](references/design-review.md) says instead.
 
-Fixing is a second decision, and reviewers pull toward scope creep. Make the
-smallest change that resolves the verified failure within the stated intent,
-and prefer deleting or narrowing code when required behaviour, validation,
-and compatibility survive. Push back on fixes the intent does not need:
-decline extra tests, guards for paths the intent does not reach,
-compatibility work, and refactors with a one-line reason, and list them as
-follow-ups. If the fix round grew `git diff --shortstat` against the base,
-cut first. A confirmed defect in the intended case still gets fixed.
+### Fix bar
+
+A verifier settles whether a finding is real, not whether it is worth code,
+and reviewers pull toward edge cases. Fix a CONFIRMED or PLAUSIBLE finding
+when one of these holds:
+
+- it is P0 or P1;
+- it is P2 and its trigger is reachable in the use the intent describes;
+- its smallest fix deletes or narrows code, or changes about 10 lines or
+  fewer in one file.
+
+Decline the rest: P3 findings, triggers outside the intended use (extreme
+sizes, input the intent does not accept, interleavings no real caller
+produces), and requests for extra tests, guards, compatibility work, or
+refactors. Set each to `declined` in the ledger with a one-line reason and
+list it under follow-ups in the report. A PLAUSIBLE P0 or P1 left unfixed
+stays `open`, and so does a P0 to P2 finding that stays UNVERIFIED; the report
+names them.
+
+Count added lines as the insertions in `git diff --shortstat` against the
+base, limited to the review's paths, plus the lines of the untracked files
+the review covers. Fix in severity order. P0, P1, and intended-use P2
+findings are always fixed. A finding fixed only because its fix is small (the
+third condition) is fixed only while the round's fixes add at most a quarter
+of the reviewed change's added lines or 40 lines, whichever is larger; past
+that, decline it with the reason "fix budget" unless the fix only deletes
+code. Make each fix the smallest change that resolves the verified failure,
+preferring one that deletes or narrows code.
+
+When the fix for a CONFIRMED finding touches more than one file, send it to a
+fresh verifier as a fix check
+([references/verify-brief.md](references/verify-brief.md)). A defect a fix
+check reports goes through the same bar, without another fix check or review
+round; a further full review needs the user's request or a concrete new
+concern. After each fix, update the finding's ledger row: `fixed` with the
+fix's file:line and the check or verdict that proves it, or still `open`.
 
 Locally maintained. Inspired by the neutral reviewer briefs in
 [gpt-review](https://github.com/davidondrej/skills/blob/main/skills/agent-orchestration/gpt-review/SKILL.md)

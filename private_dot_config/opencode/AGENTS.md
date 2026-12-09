@@ -103,8 +103,9 @@
   when I correct the same kind of mistake a second time.
 - After a change that is not trivial passes its check, run one
   `independent-review` of the whole working change, untracked files included,
-  at the reviewer tier that skill picks. Fix each finding its verifier
-  confirms, fix or explain each plausible one, then rerun affected checks. A
+  at the reviewer tier that skill picks. Fix and decline findings by that
+  skill's fix bar without asking me, list the declined ones as follow-ups,
+  then rerun affected checks. A
   second review needs a concrete new concern; this replaces other skills'
   review rounds. When behavior, APIs, or setup changed, update the docs in the
   same change with `doc-updater`. A change is trivial when it edits only

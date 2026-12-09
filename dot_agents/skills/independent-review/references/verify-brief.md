@@ -93,8 +93,9 @@ task message also gives the fix diff, or the command that prints it. Answer
 two questions, each with its own output block. First, does the original
 failure still occur in the pinned current state? Use the gates above;
 REFUTED must cite the fix's file:line. Second, does the fix diff introduce a
-defect? Read every hunk of the fix diff and report each defect in a block
-titled `New in fix:`, judged by the same gates. Report nothing else.
+defect? Read every hunk of the fix diff and report each P0 to P2 defect in a
+block titled `New in fix:`, judged by the same gates. Report nothing else,
+including P3 defects.
 
 ## Verdicts
 

@@ -159,7 +159,7 @@ verdicts in
 [independent-review's verify brief](../independent-review/references/verify-brief.md).
 You are the author here, so before rebutting a P0/P1 finding, or one you cannot
 settle by reading, run that brief in a fresh subagent and use its verdict. A
-PLAUSIBLE finding is fixed, or left open for the user, never rebutted.
+PLAUSIBLE finding is fixed or declined by the fix bar below, never rebutted.
 
 Order the work: threads from a human reviewer first, then bots. Among bot
 threads, `chatgpt-codex-connector` prefixes a `P1`/`P2`/`P3` badge — follow it.
@@ -180,15 +180,17 @@ Every unresolved thread and summary finding appears in the table, including
 ones you plan only to rebut. A summary finding's Thread cell holds its
 comment or review URL. Then carry on through steps 4–7 without asking. Leave a thread open,
 and say why in the report, when it needs the user: a product or design call,
-a human reviewer's request you would decline, or a defect outside the PR's
-scope.
+a human reviewer's request you would decline, a PLAUSIBLE P0 or P1 the fix
+bar keeps open, or a P0 or P1 defect outside the PR's scope.
 
 Review loops grow a PR one cheap-looking fix at a time, so push back. A bot
 suggestion that holds but that the PR's goal does not need gets the verdict
 DECLINED, with a reply giving the reason, and is resolved and listed as a
 follow-up: extra tests, guards for paths the PR does not reach, extra
-compatibility, refactors, and small performance costs. A defect in the
-intended case is fixed, never declined. When a rebuttal's reason, or a fixed finding's mistake, has come up
+compatibility, refactors, and small performance costs.
+[independent-review's fix bar](../independent-review/SKILL.md#fix-bar),
+with its fix budget, decides which findings are fixed and which are
+declined. When a rebuttal's reason, or a fixed finding's mistake, has come up
 before in this repository, propose a `REVIEW.md` precedent or a source fix in
 the report, as [review-rules](../independent-review/references/review-rules.md)
 describes, rather than writing it.
