@@ -40,6 +40,7 @@ exhaustive installer for every configured app or agent.
 | `private_dot_config/` | `~/.config/`: editor, terminals, desktops, tools |
 | `private_dot_local/bin/` | `~/.local/bin/`: skills, agent updates, sync helpers |
 | `dot_agents/` | `~/.agents/`: shared skills, locks, hooks |
+| `dot_pixi/` | Pixi configuration. Only NERSC receives the global manifest captured by [the sync script](dot_pixi/manifests/sync_manifest.sh). The other hosts use Homebrew or Paru for CLI tools. |
 | `private_dot_claude/`, `dot_codex/`, `dot_pi/`, `private_dot_omp/` | Per-agent configuration |
 | `.chezmoidata/` | Managed Claude, Codex, and Serena configuration fragments |
 | `.chezmoiscripts/`, `private_Library/`, `private_dot_config/systemd/` | Apply hooks and platform scheduling |
@@ -198,11 +199,31 @@ repository contains existing locally maintained skills, select only new skills;
 a broad reinstall can overwrite local adaptations. The lock identifies upstream
 installs; skills absent from it are locally maintained.
 
-Only Claude Code needs store symlinks; Codex and OpenCode discover the store
-natively. Plugin-provided skills shared with other harnesses link to the plugin
-checkout rather than copying it. Install on one machine only, wait for Syncthing,
-then preview and approve the relevant skill destinations on the other machine.
-Fetched runtimes use `agent-skills.sh fetch`; none is currently pinned.
+Only Claude Code needs store symlinks. Codex and OpenCode discover the store
+natively and would load a linked copy twice. For plugin-owned skills such as
+`frontend-design`, the other harnesses link to the plugin checkout so they
+receive its updates. Check those links if you disable the plugin.
+
+Install on one machine, record the change, and wait for Syncthing. On each
+receiving host, follow the [scoped apply rules](CLAUDE.md#applying-changes-agent-rules).
+For a new skill, also run `~/.local/bin/link-agent-skills.sh` there.
+
+To retire a locally maintained skill, use `chezmoi forget --force` on its
+destination and remove its store directory. List the store path and the
+`~/.claude/skills` and `~/.pi/agent/skills` links in `.chezmoiremove`. On
+receiving hosts, apply those removals before running any `agent-skills.sh`
+command, or the old store entry can be recorded again.
+
+For a skill that ships a runtime, the wrapper keeps the checkout under
+`~/.agents/runtimes/<name>`. Only its relative symlink and pin belong in the
+source. Use `agent-skills.sh fetch "owner/repo" --path "skill-name"` to create
+the entry. Run `agent-skills.sh fetch` after applying the pin on each host,
+including new machines. A scoped apply alone leaves the target missing.
+Upgrade with `agent-skills.sh fetch --bump "skill-name"` and remove with
+`agent-skills.sh remove "skill-name"`. Never run `git pull` in the runtime,
+use `skills add` on a fetched name, or create its store entry by hand. Those
+operations can diverge from the pin, vendor an entire checkout, or leave a
+directory that a forced apply deletes.
 
 The existing [independent-review skill](dot_agents/skills/independent-review/SKILL.md)
 handles change reviews and repository or folder audits. Ask to "audit this
@@ -278,8 +299,31 @@ Main project checkouts, including normal `.git` state, sync through Syncthing;
 only worktree-local Git state and transient locks stay local. Use one host at a
 time and wait for Up to Date before switching. Machines are macmini, macbook,
 and tsuki; unreachable ones are skipped. A Mac other than macmini names itself
-in `~/.config/work-sync/host`, which `provision.sh` writes. A tracked `.stignore` belongs to
-the project; the helper validates it rather than rewriting it.
+in `~/.config/work-sync/host`, which `provision.sh` writes.
+
+Use the same relative path beneath `/Volumes/WorkSSD` on the Macs and
+`/home/dileep/Documents` on tsuki. Use `work-sync add --type container` only
+for a non-Git parent containing nested repositories. The main checkout syncs
+`.git/config`, including branches and remotes. Its `.git/worktrees`,
+`.git/config.worktree`, `.git/FETCH_HEAD`, and transient locks stay local.
+Background fetches can rewrite `FETCH_HEAD` during Syncthing pulls.
+
+Syncthing never transfers `.stignore`. For a tracked copy, the helper
+validates manifest patterns and leaves edits to the repository. For an
+untracked copy, `work-sync bootstrap <label> --apply` writes managed rules
+on each host and adds the file to that checkout’s `.git/info/exclude`.
+Keep `.stignore` out of global and project ignore lists. By default, `.env`,
+`.claude/settings.json`, `.codex/config.toml`, and `.pi/settings.json` sync.
+Add machine-specific paths to the manifest entry’s `ignore` list and rerun
+bootstrap. Extra lines edited directly on one host stay there. For external
+Orca worktrees, including older Superset paths, use `worktree_ignore` and
+`work-sync handoff`. Run `work-sync conflicts <path>` and inspect its
+results before applying conflict cleanup.
+
+On tsuki, Syncthing keeps staggered versions for up to 365 days for
+Conferences, Courses, Presentations, Paperwork, and Proposals. Their
+`.stversions` directories retain previous versions of incoming changes from
+the Macs. Configure this on tsuki in Syncthing.
 
 Update each tool through its own manager:
 
@@ -311,8 +355,9 @@ writing the files. Apply the two files first, then load the agent with a
 second command, `chezmoi apply ~/.chezmoiscripts/52_codex-shadow-clean.sh`.
 Remove the agent once T3 keeps these caches private.
 
-After repository synchronization, preview the selected destination paths and
-apply only after approval. Do not chain a pull with a broad apply.
+After repository synchronization, preview the changed destination paths.
+Apply the [scoped changes on reachable hosts](CLAUDE.md#applying-changes-agent-rules)
+and ask first for the exceptions listed there.
 
 ## Troubleshooting
 
