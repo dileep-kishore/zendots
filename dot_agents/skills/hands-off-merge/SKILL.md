@@ -50,32 +50,32 @@ Outside T3 every wait is bounded, so check the clock after each one.
 1. **Finish the change** with the smallest change that meets the request.
    Fix the case that happened. On the default branch, create a branch; in a
    T3 worktree, stay on the branch T3 created.
-2. **Prove it.** Get evidence you observed this session for every behaviour
-   change in the diff, with `verify-this`: reproduce the failure, apply the
-   fix, watch it pass; run the checks CI runs; for UI or runtime behaviour,
-   run the app and look. Green mocked tests do not prove the user
-   experience. When part of the change cannot be proven, the run becomes
-   `hands-off-ready`: carry it to the gate, never merge, and name the
-   unproven part in the PR's Verification section and the report.
+2. **Prove it.** Use `verify-this` for every behavior change. Exercise a new
+   feature against its acceptance criterion. For a fix or performance claim,
+   compare the old and new behavior under the same conditions. Run the CI
+   checks and try UI or runtime changes in the app. Reuse proof you observed
+   this session while its code, command, and environment still match.
+   Unproven behavior goes to `hands-off-ready`. Leave the PR open and name
+   the gap in its Verification section and the report.
 3. **Review** with `independent-review` at tier 2 or higher, since nobody
    reads this diff before it lands. Fix by its rules.
 4. **Open the PR** with `open-pr`, which continues into `babysit-pr`. The
    Verification section names the proof and carries the review's score line.
-5. **Answer review** with `babysit-pr`, waiting through
-   `watch_pull_request` in T3. Prove each fix before pushing it.
+5. **Answer review** in the same `babysit-pr` run. Recheck when the head
+   changes or new review arrives. In T3, wait through `watch_pull_request`.
+   Prove each fix before pushing it.
 6. **Check the gate** on the latest head. All must hold:
    - proof covers every change in the diff;
    - `merge-pr`'s gates pass: review bots finished, no unresolved threads or
      unanswered findings, CI green with every required check, mergeable, and
      tested against the current base;
    - no human review requests changes;
-   - the `independent-review` ledger has no `open` P0 to P2 finding that is
-     CONFIRMED or UNVERIFIED;
+   - the `independent-review` ledger has no open CONFIRMED or UNVERIFIED
+     P0–P2 and no open PLAUSIBLE P0 or P1;
    - the change touches no path under a `REVIEW.md` "Human review" heading.
 
-   When one of these two fails and a fix cannot clear it, the run becomes
-   `hands-off-ready`: leave the PR open, never merge, and name the finding or
-   the paths as the blocker in the question.
+   If a gate cannot be cleared, switch to `hands-off-ready`. Leave the PR
+   open and name the blocker in the question.
 7. **Merge** with `merge-pr`, through branch protection as configured.
 8. **Report**, leading with the PR link and the merge commit, then the proof,
    the score line, and each decision you made for the user, under the
