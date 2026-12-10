@@ -23,11 +23,11 @@ After editing the source, preview the selected destinations, for example:
 chezmoi diff -r ~/.pi/agent/settings.json ~/.pi/agent/presets.json
 ```
 
-Apply those paths only after approving the diff, then restart Pi. Extension,
-workflow, and agent-definition edits must include their own destination paths
-in the same preview/approval process. Applying settings does not prove package
-compatibility or provider access; `pi --help` confirms the `--preset` extension
-flag is loaded.
+Include each changed extension, workflow, and agent definition in the scoped
+preview. Apply the reviewed destinations on each reachable host using the
+[zendots apply rules](../CLAUDE.md#applying-changes-agent-rules), which list
+the diffs that need approval. Restart Pi after deployment. Run `pi --help`
+to check that the `--preset` extension flag loaded.
 
 ## Main workflows
 
@@ -150,10 +150,11 @@ Monitor and control them with:
 
 ## Workflow orchestration
 
-The local workflow prompts use `pi-subagents` dynamic `workflow` script
-orchestration rather than checked-in chains. Audit work uses distinct
-read-only lanes; implementation uses one writer per working directory, then
-focused validation and fresh-context review for non-trivial changes.
+`/ship` and `/finish` share the ship preset. It calls the shared
+`independent-review` skill once for a non-trivial change and accepts a
+completed review covering the same diff. The skill chooses the review tier.
+An explicit `/audit` uses the `pi-subagents` workflow script to divide the
+target among read-only reviewers and check coverage.
 
 The custom `/investigate`, `/ship`, `/audit`, `/deadline`, and `/finish` commands
 are the local entry points. Package-provided shortcuts depend on the pinned
