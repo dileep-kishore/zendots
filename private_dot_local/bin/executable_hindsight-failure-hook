@@ -13,6 +13,9 @@ writes into the same per-repository bank as Hindsight. Never prints to stdout
 and always exits 0, so it cannot block or steer an agent.
 """
 
+from __future__ import annotations
+
+import fcntl
 import hashlib
 import json
 import os
@@ -23,6 +26,7 @@ import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import BinaryIO
 
 HOME = Path.home()
 CONFIG = HOME / ".hindsight" / "coding-agent.json"
@@ -154,54 +158,101 @@ def codex_state_file(event):
     return STATE / f"codex-{re.sub(r'[^A-Za-z0-9_-]', '_', session)}.json"
 
 
-def load_seen(state_file):
+def load_codex_state(state_file: Path) -> dict:
     try:
-        return set(json.loads(state_file.read_text()))
+        state = json.loads(state_file.read_text())
     except (OSError, ValueError):
-        return set()
+        return {}
+    if isinstance(state, list):  # Older hooks saved only delivered or skipped IDs.
+        return {"seen": state}
+    return state if isinstance(state, dict) else {}
 
 
-def save_seen(state_file, seen):
-    STATE.mkdir(parents=True, exist_ok=True)
-    tmp = state_file.with_suffix(".tmp")
-    tmp.write_text(json.dumps(sorted(seen)))
-    tmp.replace(state_file)
+def boundary_digest(transcript: BinaryIO, offset: int) -> str:
+    start = max(0, offset - 256)
+    transcript.seek(start)
+    return hashlib.sha256(transcript.read(offset - start)).hexdigest()
 
 
-def codex_failures(event, seen):
-    """Failed commands in the session log that are not yet in `seen`, each with its item id."""
+def codex_failure(line: bytes, cwd: str) -> dict | None:
+    if b'"CommandExecution"' not in line:
+        return None
+    try:
+        record = json.loads(line.decode("utf-8", errors="replace"))
+    except ValueError:
+        return None
+    payload = record.get("payload") if isinstance(record, dict) else None
+    if not isinstance(payload, dict) or payload.get("type") != "item_completed":
+        return None
+    item = payload.get("item")
+    if not isinstance(item, dict) or item.get("type") != "CommandExecution":
+        return None
+    exit_code = item.get("exit_code")
+    if item.get("status") != "failed" and exit_code in (0, None):
+        return None
+    argv = item.get("command") or []
+    cwd = str(item.get("cwd") or cwd)
+    if cwd.startswith("file://"):
+        cwd = urllib.parse.unquote(urllib.parse.urlparse(cwd).path)
+    return {
+        "id": str(item.get("id") or ""),
+        "command": argv[-1] if isinstance(argv, list) and argv else str(argv),
+        "exit_code": exit_code if exit_code is not None else 1,
+        "error": str(item.get("aggregated_output") or ""),
+        "cwd": cwd,
+    }
+
+
+def process_codex(cfg: dict, event: dict) -> None:
     path = event.get("transcript_path")
     if not path or not os.path.exists(path):
-        return []
-    failures = []
-    with open(path, encoding="utf-8", errors="replace") as fh:
-        for line in fh:
-            if '"CommandExecution"' not in line:
-                continue
-            try:
-                payload = json.loads(line).get("payload") or {}
-            except ValueError:
-                continue
-            item = payload.get("item") or {}
-            if payload.get("type") != "item_completed" or item.get("type") != "CommandExecution":
-                continue
-            item_id = str(item.get("id") or "")
-            exit_code = item.get("exit_code")
-            if item_id in seen or item.get("status") != "failed" and exit_code in (0, None):
-                continue
-            argv = item.get("command") or []
-            command = argv[-1] if isinstance(argv, list) and argv else str(argv)
-            cwd = str(item.get("cwd") or event.get("cwd") or os.getcwd())
-            if cwd.startswith("file://"):
-                cwd = urllib.parse.unquote(urllib.parse.urlparse(cwd).path)
-            failures.append({
-                "id": item_id,
-                "command": command,
-                "exit_code": exit_code if exit_code is not None else 1,
-                "error": str(item.get("aggregated_output") or ""),
-                "cwd": cwd,
-            })
-    return failures
+        return
+    state_file = codex_state_file(event)
+    STATE.mkdir(parents=True, exist_ok=True)
+    # Lock a separate inode because the state file is replaced at each checkpoint.
+    with state_file.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with open(path, "rb") as transcript:
+            state = load_codex_state(state_file)
+            stat = os.fstat(transcript.fileno())
+            identity = [stat.st_dev, stat.st_ino]
+            offset = state.get("offset", 0)
+            if (state.get("file") == identity and offset == stat.st_size
+                    and state.get("ctime_ns") == stat.st_ctime_ns):
+                return
+            if state.get("file") != identity or not isinstance(offset, int) or not 0 <= offset <= stat.st_size:
+                offset = 0
+            elif offset and boundary_digest(transcript, offset) != state.get("boundary"):
+                offset = 0  # The same inode was truncated and grew back beyond the cursor.
+            transcript.seek(offset)
+            seen = set(state.get("seen", []))
+            retry_from = None
+            cwd = str(event.get("cwd") or os.getcwd())
+            while True:
+                start = transcript.tell()
+                line = transcript.readline()
+                if not line.endswith(b"\n"):
+                    break  # The writer may finish this record before the next Stop.
+                failure = codex_failure(line, cwd)
+                if failure is None or failure["id"] in seen:
+                    continue
+                try:
+                    if not is_noise(failure["command"], failure["exit_code"], failure["error"]):
+                        retain(cfg, failure, "codex")
+                    seen.add(failure["id"])
+                except Exception as exc:
+                    log(f"codex: {type(exc).__name__}: {exc}")
+                    if retry_from is None:
+                        retry_from = start
+            next_offset = start if retry_from is None else retry_from
+            checkpoint = {
+                "file": identity, "ctime_ns": stat.st_ctime_ns, "offset": next_offset,
+                "boundary": boundary_digest(transcript, next_offset), "seen": sorted(seen),
+            }
+            if checkpoint != state:
+                tmp = state_file.with_suffix(".tmp")
+                tmp.write_text(json.dumps(checkpoint))
+                tmp.replace(state_file)
 
 
 def main():
@@ -216,20 +267,7 @@ def main():
                 if not is_noise(failure["command"], failure["exit_code"], failure["error"]):
                     retain(cfg, failure, harness)
         elif harness == "codex":
-            # An id is marked seen only once it is sent or deliberately skipped,
-            # so an unreachable server means a retry at the next Stop, not a loss.
-            state_file = codex_state_file(event)
-            seen = load_seen(state_file)
-            before = set(seen)
-            for failure in codex_failures(event, seen):
-                try:
-                    if not is_noise(failure["command"], failure["exit_code"], failure["error"]):
-                        retain(cfg, failure, harness)
-                    seen.add(failure["id"])
-                except Exception as exc:
-                    log(f"codex: {type(exc).__name__}: {exc}")
-            if seen != before:
-                save_seen(state_file, seen)
+            process_codex(cfg, event)
     except Exception as exc:  # a hook must never fail the agent's turn
         log(f"{harness}: {type(exc).__name__}: {exc}")
 

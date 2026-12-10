@@ -145,10 +145,11 @@ exit code and up to 1,500 characters of error output. It is tagged with the
 machine's `host:` tag and `source:failure-hook`.
 
 Claude Code runs the hook on each Bash failure through `PostToolUseFailure`.
-Codex hook payloads carry no exit status, so Codex runs it at `Stop`. It then
-scans the session log for failed commands it has not sent yet. It records a
-command in `~/.hindsight/state/failure-hook/` only after the server accepts it,
-so a failure found while the server is unreachable is sent at the next `Stop`.
+Codex runs it at `Stop` and saves a cursor under `~/.hindsight/state/failure-hook/`.
+The next Stop reads complete records appended since that cursor. A replaced
+or truncated transcript triggers a scan from the beginning, using recorded
+item IDs to skip failures already delivered. If delivery fails, the hook
+retries from the first undelivered record while the transcript is available.
 
 The hook masks likely secrets before sending: `sk-`, GitHub, Slack and AWS
 keys, `Authorization` and bearer values, `user:password` in URLs and `curl -u`,
