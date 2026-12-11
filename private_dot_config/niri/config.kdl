@@ -466,11 +466,12 @@ binds {
     // toggles, not push-to-talk, since niri binds only fire on key press.
     // repeat=false is required: these are toggles, and niri binds repeat by
     // default, so holding the key re-fires spawn and flips recording on/off.
+    // Mod+Z runs the post-processing prompt; Mod+Shift+Z keeps raw transcription.
     Mod+Z repeat=false {
-        spawn "handy" "--toggle-transcription"
+        spawn "handy" "--toggle-post-process"
     }
     Mod+Shift+Z repeat=false {
-        spawn "handy" "--toggle-post-process"
+        spawn "handy" "--toggle-transcription"
     }
     Mod+Ctrl+Z repeat=false {
         spawn "handy" "--cancel"
