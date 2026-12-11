@@ -355,6 +355,8 @@ date passes. `--keep-binary` saves a standalone executable under
 drifts to another version. `agent-update pins` prints the pins as JSON, and
 `agent-update unpin TOOL [--purge]` releases one. Pins are per machine, in
 `~/.config/agent-update/pins.json`.
+The shell and fish environments set `AGY_CLI_DISABLE_AUTO_UPDATE=1`, so agy
+cannot update itself behind a pin; agent-update owns agy updates.
 
 On macOS, the `com.dkishore.codex-shadow-clean` launchd agent watches
 `~/.codex_work`, the shadow home of T3 Code's `ChatGPT - Work` Codex provider.
