@@ -1,0 +1,25 @@
+#!/bin/sh
+# Syncthing can deliver a stale .git/index, which once staged an old secrets
+# file inside an unrelated commit (bff2a4f). Keep encrypted files in commits of their own.
+[ "${ZENDOTS_ALLOW_SECRETS_MIX:-}" = 1 ] && exit 0
+# A merge builds its index from existing commits, so a synced index cannot leak in.
+git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
+
+# Pathspecs classify quoted names; --no-renames keeps both sides of a rename.
+secrets=$(git diff --cached --no-renames --name-only -- ':(top,glob)**/*.age') || exit 1
+others=$(git diff --cached --no-renames --name-only -- ':(top,exclude,glob)**/*.age') || exit 1
+[ -z "$secrets" ] || [ -z "$others" ] && exit 0
+
+cat >&2 <<EOF
+pre-commit: this commit mixes encrypted files with other changes.
+
+Encrypted:
+$(printf '%s\n' "$secrets" | sed 's/^/  /')
+Other:
+$(printf '%s\n' "$others" | sed 's/^/  /')
+
+If the encrypted change is unintended, unstage it:
+  git restore --staged <file>
+If you meant to change both, commit again with ZENDOTS_ALLOW_SECRETS_MIX=1.
+EOF
+exit 1

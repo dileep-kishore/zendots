@@ -77,6 +77,13 @@ local chezmoi config, set `useBuiltinAge = false` and point `age.command` at
 provisioning script copies the identity and config together. Keep host-specific
 secrets and private manifests separate.
 
+Run `git config core.hooksPath .githooks` in a new checkout. Synced hosts
+receive the setting through `.git/config`. The pre-commit hook rejects a commit
+that mixes `.age` files with other changes, because a stale Syncthing index
+once slipped an old secrets file into an unrelated commit. Merges are exempt
+because Git builds their index from existing commits. Set
+`ZENDOTS_ALLOW_SECRETS_MIX=1` for a deliberate mixed commit.
+
 The Macs keep a passphrase-encrypted recovery archive under
 `~/.config/chezmoi/recovery/`. Keep its passphrase separately. To list the
 archive without extracting private keys, run
