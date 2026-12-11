@@ -1,0 +1,330 @@
+#!/usr/bin/env -S uv run --script --quiet
+# /// script
+# requires-python = ">=3.12"
+# ///
+"""Check that agy can serve T3 Code's Antigravity provider on this machine.
+
+Replays T3's ACP handshake (initialize, authenticate, session/new, model
+and thought-level selection, one prompt) with T3's environment against a
+throwaway copy of the provider's profile, so the real profile is never
+touched. Prints a JSON summary; exits 0 only when every step passes.
+
+Usage
+-----
+agy-t3-check [--instance antigravity] [--model gemini-4-neon] [--thought low]
+             [--expect-tier gcp-] [--auth-method METHOD]
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import queue
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+TOKEN = "AGY_T3_CHECK_OK"
+STEP_TIMEOUT = 90
+PROMPT_TIMEOUT = 180
+# T3 builds the profile from these. agy still prefers the OS keychain or
+# keyring, which an SSH session usually cannot reach.
+PROFILE_FILES = [
+    "antigravity-acp/acp_token.json",
+    "antigravity-acp/acp_business_token.json",
+    "antigravity-acp/installation_id",
+    "antigravity-acp/cache/onboarding.json",
+    "GEMINI.md",
+]
+# Mirrors antigravityEnvironment in T3 Code's server: these never pass through.
+T3_ENV_DROP = {
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "GOOGLE_CLOUD_PROJECT",
+    "GOOGLE_CLOUD_LOCATION",
+    "GOOGLE_CLOUD_QUOTA_PROJECT",
+    "GOOGLE_GENAI_USE_VERTEXAI",
+    "GCLOUD_PROJECT",
+    "CLOUDSDK_CORE_PROJECT",
+    "AGY_ACP_CCPA_PROJECT",
+    "AGY_ACP_ENABLE_OAUTH",
+    "GEMINI_HOME",
+    "AGY_ACP_FORCE_FILE_STORAGE",
+    "AGY_CLI_DISABLE_AUTO_UPDATE",
+    "BROWSER",
+    "PYTHONUNBUFFERED",
+    "ELECTRON_RUN_AS_NODE",
+    "CHROME_CRASHPAD_PIPE_NAME",
+}
+LINUX_CA_BUNDLES = [
+    "/etc/ssl/certs/ca-bundle.crt",
+    "/etc/ssl/certs/ca-certificates.crt",
+    "/etc/pki/tls/certs/ca-bundle.crt",
+    "/etc/ssl/cert.pem",
+]
+
+
+def obj(value: Any) -> dict[str, Any]:
+    """Treat JSON null or a non-object as an empty object."""
+    return value if isinstance(value, dict) else {}
+
+
+def t3_environment(home: Path, auth: str) -> dict[str, str]:
+    """Build the environment T3 Code gives ``agy acp``."""
+    base = dict(os.environ)
+    env = {k: v for k, v in base.items() if k.upper() not in T3_ENV_DROP}
+    if sys.platform == "linux" and not {"SSL_CERT_FILE", "SSL_CERT_DIR"} & set(base):
+        for path in [base.get("NIX_SSL_CERT_FILE", ""), *LINUX_CA_BUNDLES]:
+            if path and os.path.isabs(path) and os.path.exists(path):
+                env["SSL_CERT_FILE"] = path
+                break
+    if auth == "oauth-personal":
+        env["SSH_CONNECTION"] = base.get("SSH_CONNECTION") or "127.0.0.1 0 127.0.0.1 0"
+    # T3 points BROWSER at a stub; false makes a sign-in attempt fail the same way.
+    return env | {
+        "GEMINI_HOME": str(home),
+        "AGY_ACP_FORCE_FILE_STORAGE": "1",
+        "AGY_CLI_DISABLE_AUTO_UPDATE": "true",
+        "BROWSER": "false",
+        "PYTHONUNBUFFERED": "1",
+        "ELECTRON_RUN_AS_NODE": "1",
+    }
+
+
+class Acp:
+    """Minimal JSON-RPC client for ``agy acp`` over stdio."""
+
+    def __init__(self, cmd: list[str], cwd: Path, env: dict[str, str]) -> None:
+        self.proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        self.inbox: queue.Queue[dict[str, Any]] = queue.Queue()
+        self.stderr: deque[str] = deque(maxlen=5)
+        self.next_id = 0
+        self.reply: list[str] = []
+        threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._drain, daemon=True).start()
+
+    def _read(self) -> None:
+        assert self.proc.stdout is not None
+        for line in self.proc.stdout:
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(msg, dict):
+                self.inbox.put(msg)
+
+    def _drain(self) -> None:
+        assert self.proc.stderr is not None
+        for line in self.proc.stderr:
+            if line.strip():
+                self.stderr.append(line.strip())
+
+    def _exited(self) -> dict[str, Any]:
+        self.proc.wait()
+        detail = "; ".join(self.stderr)
+        message = f"agy acp exited with {self.proc.returncode}"
+        return {"error": {"message": message + (f": {detail}" if detail else "")}}
+
+    def _send(self, message: dict[str, Any]) -> bool:
+        assert self.proc.stdin is not None
+        try:
+            self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+            self.proc.stdin.flush()
+        except OSError:
+            return False
+        return True
+
+    def call(
+        self, method: str, params: dict[str, Any], timeout: float = STEP_TIMEOUT
+    ) -> dict[str, Any]:
+        """Send a request and wait for its response, collecting reply text."""
+        self.next_id += 1
+        request_id = self.next_id
+        if not self._send({"id": request_id, "method": method, "params": params}):
+            return self._exited()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                msg = self.inbox.get(timeout=1)
+            except queue.Empty:
+                if self.proc.poll() is not None:
+                    return self._exited()
+                continue
+            if msg.get("id") == request_id and "method" not in msg:
+                return msg
+            if msg.get("method") == "session/update":
+                update = obj(obj(msg.get("params")).get("update"))
+                if update.get("sessionUpdate") == "agent_message_chunk":
+                    self.reply.append(str(obj(update.get("content")).get("text", "")))
+            elif "id" in msg and "method" in msg:
+                # Decline agent-to-client requests such as permission prompts.
+                self._send(
+                    {"id": msg["id"], "error": {"code": -32601, "message": "no"}}
+                )
+        return {"error": {"message": f"{method} timed out after {timeout}s"}}
+
+    def close(self) -> None:
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            if self.proc.poll() is not None:
+                return
+            try:
+                os.killpg(self.proc.pid, sig)
+                self.proc.wait(timeout=10)
+            except OSError:
+                # Gone already; macOS raises EPERM for an exited group.
+                return
+            except subprocess.TimeoutExpired:
+                continue
+
+
+def failed(step: str, reply: dict[str, Any]) -> str | None:
+    """Return ``step: message`` when ``reply`` is a JSON-RPC error."""
+    if "error" not in reply:
+        return None
+    return f"{step}: {obj(reply['error']).get('message', reply['error'])}"
+
+
+def instance_config(userdata: Path, instance: str) -> dict[str, Any]:
+    settings = json.loads((userdata / "settings.json").read_text())
+    entry = obj(obj(settings.get("providerInstances")).get(instance))
+    if entry.get("driver") != "antigravity":
+        raise SystemExit(f"no Antigravity instance {instance!r} in T3 settings")
+    return obj(entry.get("config"))
+
+
+def copy_profile(source: Path, target: Path, config: dict[str, Any], auth: str) -> None:
+    """Copy what T3's profile holds and write the settings T3 would write."""
+    for rel in PROFILE_FILES:
+        if (source / rel).is_file():
+            (target / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / rel, target / rel)
+    if (source / "config").is_dir():
+        shutil.copytree(source / "config", target / "config")
+    gcp = {
+        key: config[field]
+        for key, field in (("project", "gcpProject"), ("location", "gcpLocation"))
+        if config.get(field)
+    }
+    settings: dict[str, Any] = {"auth": {"type": auth}}
+    if gcp:
+        settings["gcp"] = gcp
+    acp_dir = target / "antigravity-acp"
+    acp_dir.mkdir(parents=True, exist_ok=True)
+    (acp_dir / "settings.json").write_text(json.dumps(settings))
+
+
+def handshake(
+    acp: Acp, args: argparse.Namespace, auth: str, workspace: Path
+) -> dict[str, Any]:
+    """Run each ACP step; stop at the first failure and record it."""
+    result: dict[str, Any] = {"ok": False}
+    init = acp.call("initialize", {"protocolVersion": 1, "clientCapabilities": {}})
+    info = obj(init.get("result"))
+    result["agy_version"] = obj(info.get("agentInfo")).get("version")
+    methods = info.get("authMethods") or []
+    result["auth_methods"] = [obj(m).get("id") for m in methods]
+    if error := failed("initialize", init):
+        return result | {"error": error}
+    signed = acp.call("authenticate", {"methodId": auth})
+    if error := failed("authenticate", signed):
+        return result | {"error": error}
+    meta = obj(obj(obj(signed.get("result")).get("_meta")).get("antigravity"))
+    result["tier"] = obj(meta.get("tier")).get("id")
+    if args.expect_tier and not str(result["tier"]).startswith(args.expect_tier):
+        return result | {"error": f"tier {result['tier']} lacks {args.expect_tier}"}
+    session = acp.call("session/new", {"cwd": str(workspace), "mcpServers": []})
+    if error := failed("session/new", session):
+        return result | {"error": error}
+    created = obj(session.get("result"))
+    session_id = created.get("sessionId")
+    options = {
+        obj(o).get("id"): [obj(v).get("value") for v in obj(o).get("options") or []]
+        for o in created.get("configOptions") or []
+    }
+    result["models"] = options.get("model", [])
+    # T3 selects models through these config options, not session/set_model.
+    for config_id, value in (("model", args.model), ("thought_level", args.thought)):
+        if value not in options.get(config_id, []):
+            return result | {"error": f"{config_id} {value} not offered"}
+        params = {"sessionId": session_id, "configId": config_id, "value": value}
+        switched = acp.call("session/set_config_option", params)
+        if error := failed(f"set {config_id}", switched):
+            return result | {"error": error}
+    prompt = [{"type": "text", "text": f"Reply with exactly: {TOKEN}"}]
+    answer = acp.call(
+        "session/prompt",
+        {"sessionId": session_id, "prompt": prompt},
+        timeout=PROMPT_TIMEOUT,
+    )
+    if error := failed("prompt", answer):
+        return result | {"error": error}
+    if TOKEN not in "".join(acp.reply):
+        return result | {"error": "reply did not contain the check token"}
+    return result | {"ok": True}
+
+
+def check(args: argparse.Namespace) -> dict[str, Any]:
+    userdata = Path(args.userdata).expanduser()
+    config = instance_config(userdata, args.instance)
+    auth = args.auth_method or config.get("authMethod") or "oauth-personal"
+    digest = hashlib.sha256(args.instance.encode()).hexdigest()
+    profile = userdata / "providers" / "antigravity" / digest
+    binary = config.get("binaryPath") or "agy"
+    result: dict[str, Any] = {
+        "host": socket.gethostname(),
+        "instance": args.instance,
+        "auth_method": auth,
+        "binary": shutil.which(binary),
+        "ok": False,
+    }
+    # The copy holds sign-in tokens: keep it private and always delete it.
+    with tempfile.TemporaryDirectory(prefix="agy-t3-check-") as tmp:
+        home = Path(tmp) / "profile"
+        workspace = Path(tmp) / "workspace"
+        workspace.mkdir()
+        copy_profile(profile, home, config, auth)
+        cmd = [binary, "acp", "--gemini-dir", str(home)]
+        cmd += ["--app-data-dir", "antigravity-acp"]
+        try:
+            acp = Acp(cmd, workspace, t3_environment(home, auth))
+        except OSError as exc:
+            return result | {"error": f"start: {exc}"}
+        try:
+            return result | handshake(acp, args, auth, workspace)
+        finally:
+            acp.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="agy-t3-check", description=__doc__)
+    parser.add_argument("--instance", default="antigravity")
+    parser.add_argument("--model", default="gemini-4-neon")
+    parser.add_argument("--thought", default="low", help="thought_level option")
+    parser.add_argument("--expect-tier", default="", help="tier id prefix, e.g. gcp-")
+    parser.add_argument("--auth-method", help="override the configured method")
+    parser.add_argument("--userdata", default="~/.t3/userdata")
+    result = check(parser.parse_args())
+    print(json.dumps(result, indent=2))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
