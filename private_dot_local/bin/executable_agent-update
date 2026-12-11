@@ -1,25 +1,49 @@
 #!/usr/bin/env -S uv run --script --quiet
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["rich>=14.0"]
+# dependencies = ["pydantic>=2", "rich>=14.0"]
 # ///
-"""Update every coding agent in one go.
+"""Update every coding agent in one go, holding back pinned tools.
 
 Each tool's own updater already checks for a newer release and is a no-op
 when current, so this doubles as the scheduled "check and update" job.
+
+Usage
+-----
+agent-update [TOOL ...]
+    Update every tool, or only the named ones. Pinned tools are skipped.
+agent-update pin TOOL VERSION --until DATE --reason TEXT [--keep-binary]
+    Hold TOOL at VERSION. ``--keep-binary`` saves the executable so later
+    runs put it back if something else updates the tool; it needs a
+    standalone executable, not a symlink into a package.
+agent-update unpin TOOL [--purge]
+    Release the pin. ``--purge`` also deletes the tool's saved executables.
+agent-update pins
+    List pins and whether each tool still runs its pinned version.
+
+Pins are per machine, in ``$XDG_CONFIG_HOME/agent-update/pins.json``.
 """
 
+import argparse
+import fcntl
+import json
 import os
 import re
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from collections.abc import Callable, Generator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from contextlib import contextmanager
+from datetime import date, datetime
+from pathlib import Path
 
+from pydantic import BaseModel, Field, TypeAdapter
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
@@ -32,13 +56,96 @@ UPDATERS = {
     "cursor-agent": ["cursor-agent", "update"],
     "agy": ["agy", "update"],
 }
-VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
+VERSION_PATTERN = r"\d+\.\d+\.\d+"
 TIMEOUT = 600
 RETRIES = 1
 RETRY_DELAY = 5
+# Users export this to stop agy's background self-update; the explicit update
+# here must still run.
+UPDATER_ENV_DROP = {"AGY_CLI_DISABLE_AUTO_UPDATE"}
+FAILURES = {"failed", "timeout", "drift"}
+
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
+PINS_FILE = CONFIG_DIR / "agent-update" / "pins.json"
+BINARIES_DIR = STATE_DIR / "agent-update" / "binaries"
+LOCK_FILE = STATE_DIR / "agent-update" / "lock"
 
 
-def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
+class Pin(BaseModel):
+    """A tool held at one version.
+
+    Attributes
+    ----------
+    version : str
+        The version the tool must stay at.
+    until : date | None
+        Review date. The pin still holds after it, with a warning.
+    reason : str
+        Why the tool is pinned, shown on every run.
+    binary : str | None
+        Saved executable that restores ``version`` after drift.
+    path : str | None
+        Where the saved executable goes back to, even if that file is gone.
+    """
+
+    version: str = Field(pattern=f"^{VERSION_PATTERN}$")
+    until: date | None = None
+    reason: str = ""
+    binary: str | None = None
+    path: str | None = None
+
+
+PINS = TypeAdapter(dict[str, Pin])
+
+
+def load_pins() -> dict[str, Pin]:
+    """Read and validate the pins file; a missing file means no pins."""
+    if not PINS_FILE.exists():
+        return {}
+    pins = PINS.validate_json(PINS_FILE.read_bytes())
+    unknown = sorted(set(pins) - set(UPDATERS))
+    if unknown:
+        raise SystemExit(f"{PINS_FILE}: unknown tools {', '.join(unknown)}")
+    return pins
+
+
+@contextmanager
+def locked() -> Generator[None]:
+    """Serialize runs so a pin never races an update or another pin."""
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK_FILE.open("w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("waiting for another agent-update run to finish", file=sys.stderr)
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+
+
+def replace_atomically(target: Path, write: Callable[[Path], object]) -> None:
+    """Write a private sibling temp file, then rename it over ``target``."""
+    fd, name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.")
+    os.close(fd)
+    tmp = Path(name)
+    try:
+        write(tmp)
+        tmp.replace(target)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def save_pins(pins: dict[str, Pin]) -> None:
+    """Write the pins file atomically so a crash never leaves half a file."""
+    PINS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    data = PINS.dump_json(pins, indent=2, exclude_none=True) + b"\n"
+    replace_atomically(PINS_FILE, lambda tmp: tmp.write_bytes(data))
+
+
+def run(
+    cmd: list[str], env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     """Run in its own process group so a timeout kills the whole tree."""
     proc = subprocess.Popen(
         cmd,
@@ -47,6 +154,7 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
         stdin=subprocess.DEVNULL,
         text=True,
         start_new_session=True,
+        env=env,
     )
     try:
         out, err = proc.communicate(timeout=TIMEOUT)
@@ -57,17 +165,37 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
 
 
-def version(tool: str) -> str:
-    out = run([tool, "--version"])
-    match = VERSION_RE.search(out.stdout + out.stderr)
+def version(executable: str) -> str:
+    """Return the first x.y.z in ``executable --version``, or ``?``."""
+    out = run([executable, "--version"])
+    match = re.search(VERSION_PATTERN, out.stdout + out.stderr)
     return match.group() if match else "?"
+
+
+def probe(executable: str) -> str:
+    """Like ``version`` but ``?`` when the file is missing, broken or hangs."""
+    try:
+        return version(executable)
+    except (OSError, subprocess.TimeoutExpired):
+        return "?"
+
+
+def install_binary(source: Path, target: Path) -> None:
+    """Replace ``target`` atomically; running processes keep the old inode."""
+
+    def write(tmp: Path) -> None:
+        shutil.copy2(source, tmp)
+        tmp.chmod(0o755)
+
+    replace_atomically(target, write)
 
 
 def update_once(tool: str) -> dict:
     result = {"tool": tool}
+    env = {k: v for k, v in os.environ.items() if k not in UPDATER_ENV_DROP}
     try:
         result["before"] = version(tool)
-        proc = run(UPDATERS[tool])
+        proc = run(UPDATERS[tool], env=env)
         if proc.returncode != 0:
             log = (proc.stderr or proc.stdout).strip().splitlines()
             return result | {"status": "failed", "log": log[-5:]}
@@ -95,26 +223,73 @@ def update(tool: str) -> dict:
     return result
 
 
-def main() -> int:
+def hold(tool: str, pin: Pin) -> dict:
+    """Skip the update and put the pinned binary back if the tool drifted."""
+    result = {"tool": tool, "status": "pinned", "log": []}
+    note = f"held at {pin.version}" + (f": {pin.reason}" if pin.reason else "")
+    if pin.until and date.today() > pin.until:
+        note += f" (review date {pin.until} has passed; unpin when safe)"
+    result["log"].append(note)
+    found = shutil.which(tool)
+    target = Path(pin.path) if pin.path else Path(found) if found else None
+    if target is None:
+        return result | {"status": "missing"}
+    try:
+        # A broken or missing executable reads as "?" so the restore can run.
+        result["before"] = probe(str(target))
+        if result["before"] != pin.version:
+            saved = Path(pin.binary) if pin.binary else None
+            if saved is None or not saved.is_file():
+                result["log"].append(
+                    f"runs {result['before']}, not {pin.version}, and no saved "
+                    "binary exists to restore"
+                )
+                return result | {"status": "drift", "after": result["before"]}
+            if probe(str(saved)) != pin.version:
+                result["log"].append(f"{saved} no longer reports {pin.version}")
+                return result | {"status": "drift", "after": result["before"]}
+            install_binary(saved, target)
+            result["log"].append(f"restored {pin.version} over {result['before']}")
+            result["status"] = "restored"
+        result["after"] = version(str(target))
+    except subprocess.TimeoutExpired:
+        return result | {"status": "timeout"}
+    except OSError as exc:
+        return result | {"status": "failed", "log": result["log"] + [str(exc)]}
+    if result["after"] != pin.version:
+        result["log"].append(f"still runs {result['after']} after restore")
+        result["status"] = "drift"
+    return result
+
+
+def cmd_update(tools: list[str]) -> int:
+    pins = load_pins()
+    selected = list(dict.fromkeys(tools)) or list(UPDATERS)
     console = Console()
     console.rule(datetime.now().astimezone().isoformat(timespec="minutes"))
     with Progress(
         SpinnerColumn(), TextColumn("{task.description}"), console=console
     ) as progress:
-        tasks = {t: progress.add_task(f"[cyan]{t}[/] updating…") for t in UPDATERS}
+        tasks = {t: progress.add_task(f"[cyan]{t}[/] updating…") for t in selected}
 
         def worker(tool: str) -> dict:
-            result = update(tool)
+            result = hold(tool, pins[tool]) if tool in pins else update(tool)
             progress.update(
                 tasks[tool], description=f"[cyan]{tool}[/] {result['status']}"
             )
             progress.update(tasks[tool], completed=1, total=1)
             return result
 
-        with ThreadPoolExecutor(len(UPDATERS)) as pool:
-            results = list(pool.map(worker, UPDATERS))
+        with ThreadPoolExecutor(len(selected)) as pool:
+            results = list(pool.map(worker, selected))
 
-    style = {"updated": "green", "up to date": "dim", "missing": "yellow"}
+    style = {
+        "updated": "green",
+        "up to date": "dim",
+        "missing": "yellow",
+        "pinned": "yellow",
+        "restored": "yellow",
+    }
     table = Table("tool", "before", "after", "status")
     for r in results:
         table.add_row(
@@ -125,10 +300,130 @@ def main() -> int:
         )
     console.print(table)
     for r in results:
+        color = "red" if r["status"] in FAILURES else "yellow"
         for line in r.get("log", []):
-            console.print(f"[red]{r['tool']}:[/] {line}")
-    return 1 if any(r["status"] in ("failed", "timeout") for r in results) else 0
+            # Reasons and updater output are free text, never markup.
+            console.print(f"[{color}]{r['tool']}:[/] {escape(line)}")
+    return 1 if any(r["status"] in FAILURES for r in results) else 0
+
+
+def cmd_pin(tool: str, pinned: str, until: date, reason: str, keep: bool) -> int:
+    pin = Pin(version=pinned, until=until, reason=reason)
+    pins = load_pins()
+    old = pins.get(tool)
+    # Re-pinning the same version keeps the saved binary and its restore.
+    keep = keep or bool(old and old.version == pinned and old.binary)
+    found = shutil.which(tool)
+    recorded = old.path if keep and old and old.path else None
+    target = Path(found) if found else Path(recorded) if recorded else None
+    if target is None:
+        raise SystemExit(f"{tool} is not installed")
+    current = probe(str(target))
+    saved = BINARIES_DIR / f"{tool}-{pinned}"
+    if keep:
+        if target.is_symlink():
+            raise SystemExit(
+                f"{target} is a symlink into a package; --keep-binary needs a "
+                "standalone executable"
+            )
+        copied = current == pinned
+        if copied:
+            BINARIES_DIR.mkdir(parents=True, exist_ok=True)
+            install_binary(target, saved)
+        elif not saved.is_file():
+            raise SystemExit(
+                f"{tool} runs {current} and no saved {pinned} binary exists"
+            )
+        if probe(str(saved)) != pinned:
+            if copied:
+                saved.unlink()
+            raise SystemExit(
+                f"{saved} does not report version {pinned}; --keep-binary needs "
+                "an executable that runs on its own"
+            )
+        pin.binary, pin.path = str(saved), str(target)
+        if current != pinned:
+            install_binary(saved, target)
+            print(f"restored {tool} {pinned} over {current}")
+    elif current != pinned:
+        raise SystemExit(
+            f"{tool} runs {current}; pin the installed version, or pass "
+            "--keep-binary when a saved binary for this version exists"
+        )
+    pins[tool] = pin
+    save_pins(pins)
+    print(f"pinned {tool} at {pinned}" + (f" until {until}" if until else ""))
+    return 0
+
+
+def cmd_unpin(tool: str, purge: bool) -> int:
+    pins = load_pins()
+    if pins.pop(tool, None) is not None:
+        save_pins(pins)
+        print(f"unpinned {tool}")
+    elif not purge:
+        raise SystemExit(f"{tool} is not pinned")
+    if purge:
+        for saved in BINARIES_DIR.glob(f"{tool}-*"):
+            saved.unlink()
+            print(f"deleted {saved}")
+    return 0
+
+
+def cmd_pins() -> int:
+    pins = load_pins()
+    rows = {
+        tool: {
+            **pin.model_dump(mode="json", exclude_none=True),
+            "installed": probe(pin.path or tool) if shutil.which(tool) else None,
+        }
+        for tool, pin in pins.items()
+    }
+    print(json.dumps(rows, indent=2))
+    return 0
+
+
+def tool_name(value: str) -> str:
+    if value not in UPDATERS:
+        raise argparse.ArgumentTypeError(f"unknown tool {value!r}")
+    return value
+
+
+def main(argv: list[str]) -> int:
+    commands = {"pin", "unpin", "pins"}
+    if argv and argv[0] in commands:
+        parser = argparse.ArgumentParser(prog="agent-update")
+        sub = parser.add_subparsers(dest="command", required=True)
+        pin = sub.add_parser("pin", help="hold a tool at one version")
+        pin.add_argument("tool", type=tool_name)
+        pin.add_argument("version")
+        pin.add_argument(
+            "--until", type=date.fromisoformat, required=True, help="review date"
+        )
+        pin.add_argument("--reason", required=True)
+        pin.add_argument("--keep-binary", action="store_true")
+        unpin = sub.add_parser("unpin", help="release a pin")
+        unpin.add_argument("tool", type=tool_name)
+        unpin.add_argument("--purge", action="store_true")
+        sub.add_parser("pins", help="list pins as JSON")
+        args = parser.parse_args(argv)
+        if args.command == "pins":
+            return cmd_pins()
+        with locked():
+            if args.command == "pin":
+                return cmd_pin(
+                    args.tool, args.version, args.until, args.reason, args.keep_binary
+                )
+            return cmd_unpin(args.tool, args.purge)
+    parser = argparse.ArgumentParser(
+        prog="agent-update",
+        description="Update coding agents. Subcommands: pin, unpin, pins.",
+    )
+    parser.add_argument("tools", nargs="*", type=tool_name)
+    tools = parser.parse_args(argv).tools
+    with locked():
+        return cmd_update(tools)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

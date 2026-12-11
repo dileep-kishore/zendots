@@ -348,6 +348,14 @@ plugin marketplaces or perform remote MCP login. The
 [dated agent maintenance record](docs/maintenance/2026-10-20-agent-updates.md)
 describes the last recorded cross-host checks, not reproducible package pins.
 
+Hold a tool back with `agent-update pin TOOL VERSION --until DATE --reason
+TEXT`. Later runs skip it and log the reason, with a warning once the review
+date passes. `--keep-binary` saves a standalone executable under
+`~/.local/state/agent-update/binaries/`, and each run restores it if the tool
+drifts to another version. `agent-update pins` prints the pins as JSON, and
+`agent-update unpin TOOL [--purge]` releases one. Pins are per machine, in
+`~/.config/agent-update/pins.json`.
+
 On macOS, the `com.dkishore.codex-shadow-clean` launchd agent watches
 `~/.codex_work`, the shadow home of T3 Code's `ChatGPT - Work` Codex provider.
 Codex rewrites `cloud-config-bundle-cache.json` there as a regular file, and T3
