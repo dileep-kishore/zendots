@@ -75,3 +75,10 @@
 .agents/skills/to-spec
 .claude/skills/to-spec
 .pi/agent/skills/to-spec
+
+# OmniWM 0.9 reads settings.luau and shell/shell.luau and ignores the TOML files.
+# Linux ignores .config/omniwm, but that rule does not shield removal entries.
+{{ if eq .chezmoi.os "darwin" -}}
+.config/omniwm/settings.toml
+.config/omniwm/shell/shell.toml
+{{ end -}}

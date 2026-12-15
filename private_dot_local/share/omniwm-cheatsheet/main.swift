@@ -22,7 +22,7 @@ let labels: [String: (String, String)] = [
     "move.right": ("Focus and move", "Move window right"),
     "move.up": ("Focus and move", "Move window up"),
     "move.down": ("Focus and move", "Move window down"),
-    "centerColumn": ("Column size", "Center the column"),
+    "alignColumn.center": ("Column size", "Center the column"),
     "cycleSizeForward": ("Column size", "Next width preset"),
     "cycleSizeBackward": ("Column size", "Previous width preset"),
     "resizeContainerPrimarySpan.grow": ("Column size", "Widen by 5%"),
@@ -32,6 +32,8 @@ let labels: [String: (String, String)] = [
     "toggleFloatingFocus": ("Windows", "Jump between floating and tiled"),
     "setWindowMark": ("Windows", "Mark the window"),
     "removeWindowMark": ("Windows", "Remove the mark"),
+    "undo": ("Windows", "Undo layout change"),
+    "redo": ("Windows", "Redo layout change"),
     "toggleOverview": ("Tools", "Overview"),
     "openCommandPalette": ("Tools", "Command palette"),
     "toggleQuakeTerminal": ("Tools", "Quake terminal"),
@@ -53,32 +55,38 @@ func prettyKeys(_ binding: String) -> String {
     binding.split(separator: "+").map { keyNames[String($0)] ?? String($0) }.joined(separator: " + ")
 }
 
-/// Bound (binding, id) pairs from the [[hotkeys]] tables of OmniWM's settings.toml.
+/// Bound (binding, id) pairs from the `hotkeys` list of OmniWM's settings.luau.
 func boundHotkeys(path: String) -> [(String, String)] {
     guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return [] }
     var result: [(String, String)] = []
     var binding: String?
     var id: String?
-    var inHotkey = false
-    func flush() {
-        if inHotkey, let b = binding, let i = id, b != "Unassigned" { result.append((b, i)) }
-        binding = nil
-        id = nil
-    }
-    for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
+    // Brace depth inside `hotkeys = {`: 1 between entries, 2 inside one entry.
+    var depth = 0
+    // Drop comments and give each brace and field its own line, so one-line entries parse too.
+    let tokens = text.split(separator: "\n").map { $0.components(separatedBy: "--")[0] }.joined(separator: "\n")
+        .replacingOccurrences(of: "{", with: "{\n").replacingOccurrences(of: "}", with: "\n}")
+        .replacingOccurrences(of: ",", with: "\n")
+    for raw in tokens.split(separator: "\n") {
         let line = raw.trimmingCharacters(in: .whitespaces)
-        if line.hasPrefix("[") {
-            flush()
-            inHotkey = line == "[[hotkeys]]"
+        if depth == 0 {
+            if line == "hotkeys = {" { depth = 1 }
             continue
         }
-        guard inHotkey, let eq = line.firstIndex(of: "=") else { continue }
+        if line.hasPrefix("{") { depth += 1; binding = nil; id = nil; continue }
+        if line.hasPrefix("}") {
+            depth -= 1
+            // "Default" marks palette and Overview keys that only act inside those panels.
+            if depth == 1, let b = binding, let i = id, b != "Unassigned", b != "Default" {
+                result.append((b, i))
+            }
+            continue
+        }
+        guard depth == 2, let eq = line.firstIndex(of: "=") else { continue }
         let key = line[..<eq].trimmingCharacters(in: .whitespaces)
-        let value = line[line.index(after: eq)...].trimmingCharacters(in: .whitespaces)
-            .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+        let value = line[line.index(after: eq)...].trimmingCharacters(in: CharacterSet(charactersIn: " ,\""))
         if key == "binding" { binding = value } else if key == "id" { id = value }
     }
-    flush()
     return result
 }
 
@@ -191,7 +199,7 @@ textView.isSelectable = false
 textView.drawsBackground = false
 textView.textContainerInset = .zero
 textView.textContainer?.lineFragmentPadding = 0
-let settings = NSString(string: "~/.config/omniwm/settings.toml").expandingTildeInPath
+let settings = NSString(string: "~/.config/omniwm/settings.luau").expandingTildeInPath
 textView.textStorage?.setAttributedString(render(buildRows(boundHotkeys(path: settings)), width: scroll.bounds.width))
 scroll.documentView = textView
 container.addSubview(scroll)
