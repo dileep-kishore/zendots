@@ -16,11 +16,13 @@ Use Neon at high: the LBL enterprise Gemini project rejects `xhigh` with
 HTTP 400 through `agy`, though T3 lists it. On 2 December 2026 the user
 dropped Argon and set the Gemini seat's order across the work and personal
 accounts, after a 42-agent run used up the lab's weekly Antigravity cap
-(see [Accounts](#accounts)).
+(see [Accounts](#accounts)). On 16 December 2026 the user replaced GPT-6.2
+Sol with GPT-6.3 Astra in every Sol seat, keeping the work-then-personal
+account order. The benchmark and log rows below that name Sol are Sol runs.
 
 | Rank | Reviewer | Family | Seats |
 |---|---|---|---|
-| 1 | GPT-6.2 Sol, high effort | OpenAI | tiers 1-3 when Codex did not write the change; verifier |
+| 1 | GPT-6.3 Astra, high effort | OpenAI | tiers 1-3 when Codex did not write the change; verifier |
 | 1 | Claude Opus 5.5, high effort | Anthropic | tiers 1-3 when Codex wrote the change; verifier |
 | 2 | Gemini 4 Neon, high thinking, through Antigravity | Google | tiers 2-3 |
 | 3 | Grok 4.7, high effort, through Cursor | xAI | tier 3 |
@@ -28,8 +30,8 @@ accounts, after a 42-agent run used up the lab's weekly Antigravity cap
 | - | Claude Sonnet 5.5, high effort | Anthropic | extra tier 2 seat when Claude wrote the change |
 
 Rank 1 goes to the frontier model from the other family than the one that
-wrote the change: Sol when Claude wrote it, Claude Opus when Codex wrote it.
-When neither wrote it, Sol takes rank 1 and Claude Opus serves only as a
+wrote the change: Astra when Claude wrote it, Claude Opus when Codex wrote it.
+When neither wrote it, Astra takes rank 1 and Claude Opus serves only as a
 verifier.
 
 Sonnet shares the author's family when Claude wrote the change, so it adds a
@@ -51,15 +53,15 @@ review partial. Say which seat moved or stayed empty, and why.
 
 ## Verifiers
 
-Verifiers settle findings, so they are Claude Opus or Sol only: whichever of
+Verifiers settle findings, so they are Claude Opus or Astra only: whichever of
 the two is not the finding reviewer's family, as a fresh native subagent
-when it is the coordinator's own family. Sol is the exception, as finder
+when it is the coordinator's own family. Astra is the exception, as finder
 or verifier: it always launches on a chosen account, through
 `delegate_task` in T3 or the CLI command outside it, because a native
-subagent inherits the coordinator's login. A Sonnet finding goes to Sol. When
-Sol and Sonnet both raise one failure, no verifier is outside both families:
-verify the two write-ups separately before merging, Sol's with Opus and
-Sonnet's with Sol, and give the merged finding the stronger verdict
+subagent inherits the coordinator's login. A Sonnet finding goes to Astra. When
+Astra and Sonnet both raise one failure, no verifier is outside both families:
+verify the two write-ups separately before merging, Astra's with Opus and
+Sonnet's with Astra, and give the merged finding the stronger verdict
 (CONFIRMED, then PLAUSIBLE, then UNVERIFIED, then REFUTED). When one write-up
 is CONFIRMED and the other REFUTED, the merged finding is PLAUSIBLE: report
 both verdicts, and settle it at triage only with code evidence. Never use Neon, Carbon, or Grok as
@@ -77,7 +79,7 @@ between hosts:
 | Codex | `ChatGPT - Work` | `Codex` |
 | Antigravity | `Antigravity` | `Antigravity - Personal` |
 
-**Codex seats** (Sol as finder or verifier): launch on the work instance.
+**Codex seats** (Astra as finder or verifier): launch on the work instance.
 Relaunch the same brief on the personal instance when the work run fails
 with a usage-limit or quota error (the error or report names a usage limit,
 quota, rate limit, credits, HTTP 429, or `RESOURCE_EXHAUSTED`) or with a
@@ -192,7 +194,7 @@ same brief and reading-budget rules as above. It differs from a missed
 deadline in two ways: the first report's findings are kept and verified,
 and its calibration row keeps its findings and verdict counts, with `score`
 set to `withheld`. Any finder's seat can be quarantined. A seat with no
-fallback named here (Sol, Grok, or Claude Opus in its own seat) stays
+fallback named here (Astra, Grok, or Claude Opus in its own seat) stays
 partial.
 
 A November 2026 bake-off on one 46-line diff with five known defects set
@@ -255,7 +257,7 @@ report: save it unchanged to the report path.
 
 | Reviewer | T3 `target` | CLI |
 |---|---|---|
-| Sol | `providerInstanceId:` the Codex instance for the account, `model: "gpt-6.2-sol"`, `options: {reasoningEffort: "high"}` | `CODEX_HOME=~/.codex_work codex exec -C <checkout> -s read-only -m gpt-6.2-sol -c model_reasoning_effort=high --ephemeral -o <report> "<prompt>"`; for the personal account, the same command with `env -u CODEX_HOME` in place of `CODEX_HOME=~/.codex_work`, so an inherited work home cannot leak in |
+| Astra | `providerInstanceId:` the Codex instance for the account, `model: "gpt-6.3-astra"`, `options: {reasoningEffort: "high"}` | `CODEX_HOME=~/.codex_work codex exec -C <checkout> -s read-only -m gpt-6.3-astra -c model_reasoning_effort=high --ephemeral -o <report> "<prompt>"`; for the personal account, the same command with `env -u CODEX_HOME` in place of `CODEX_HOME=~/.codex_work`, so an inherited work home cannot leak in |
 | Neon | `providerInstanceId:` the Antigravity instance for the step, `model: "gemini-4-neon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-neon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
 | Carbon | `providerInstanceId:` the Antigravity instance for the step, `model: "gemini-4-carbon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-carbon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
 | Claude Sonnet | `providerInstanceId: "claudeAgent"`, `model: "claude-sonnet-5-5"`, `options: {effort: "high"}` | `env -u ANTHROPIC_API_KEY claude -p --model claude-sonnet-5-5 --effort high --permission-mode plan "<prompt>" > <report>` |
@@ -286,10 +288,10 @@ Every finder ends its verdict with a score out of 10. The final report and
 the PR's Verification section carry one line per review:
 
 ```text
-Independent review, tier 2 deep: GPT-6.2 Sol 7/10, Gemini 4 Neon 8/10; 2 confirmed and fixed, 1 refuted.
+Independent review, tier 2 deep: GPT-6.3 Astra 7/10, Gemini 4 Neon 8/10; 2 confirmed and fixed, 1 refuted.
 ```
 
-A repeat review appends its scores (`Sol 7 -> 9/10`). A reviewer that gave
+A repeat review appends its scores (`Astra 7 -> 9/10`). A reviewer that gave
 none gets `no score`. A quarantined report gets `withheld (ungrounded)` or
 `withheld (refuted)` in place of its score. Never invent one.
 

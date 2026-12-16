@@ -20,7 +20,7 @@ Finders fill the seats of a tier from the ranked roster in
 [references/reviewers.md](references/reviewers.md), which skips the model
 family that wrote the change and gives each reviewer's launch route.
 
-- **Tier 1**, the default: one finder, GPT-6.2 Sol when Claude wrote the
+- **Tier 1**, the default: one finder, GPT-6.3 Astra when Claude wrote the
   change and Claude Opus 5.5 when Codex wrote it.
 - **Tier 2**: two cross-family finders, adding Gemini 4 Neon, plus Claude
   Sonnet 5.5 when Claude wrote the change. The Gemini seat tries Neon on the
@@ -160,7 +160,7 @@ Launch each finder by the route
   Antigravity seats stay on the work account, as the roster's Accounts
   section says.
 - **Native subagents:** for a seat in the coordinator's own family, except a
-  Sol seat, which launches on a chosen account as the roster's Verifiers
+  Astra seat, which launches on a chosen account as the roster's Verifiers
   section says. Start with
   no inherited conversation, supplying only the brief and checkout. Use
   read-only permissions when supported. Reviewers should perform their own
@@ -217,7 +217,7 @@ You wrote or own the change, so do not judge findings yourself. First merge
 duplicates by underlying failure: two findings on one line with different
 failures stay separate, and one failure reported from two places is one
 finding that keeps both attributions and each source's grounding result. A
-failure raised by both Sol and Sonnet is verified per source first, as the
+failure raised by both Astra and Sonnet is verified per source first, as the
 roster's verifier rule says.
 Then verify each finding in a fresh context with
 [references/verify-brief.md](references/verify-brief.md):
