@@ -27,7 +27,10 @@ writing it from scratch.
 - In the KBase theme, keep text clear of the logos at the bottom right.
   `check` flags any overlap. The logos sit at the window's bottom edge, level
   with the slide counter, and are hidden on a `section.title-slide`.
-- The slide sits at the top of a window taller than 16:9.
+- The slide sits at the top of a window taller than 16:9. Clicking the slide
+  counter, or pressing O or Esc, opens a square grid of every slide in its
+  final state; hovering one shows a large preview. G then a number jumps to a
+  slide. Reveal's own overview is off.
 
 ## Text slides
 

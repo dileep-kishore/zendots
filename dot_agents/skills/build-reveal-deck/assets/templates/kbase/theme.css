@@ -39,6 +39,9 @@
 html.print-pdf .reveal .slides > section::after { visibility: visible; }
 .reveal .slides > section.title-slide::after { display: none; }
 .reveal .deck-logos { right: calc(var(--slide-side, 0px) + 36px * var(--deck-scale, 1)); bottom: calc(12px * var(--deck-scale, 1)); width: calc(260px * var(--deck-scale, 1)); height: calc(52px * var(--deck-scale, 1)); background: url(assets/doe-kbase.png) right center / contain no-repeat; }
+/* slide grid copies: the band fits the slide, and the logos draw on the slide itself */
+.reveal.grid-host .grid-frame > section::before { left: 0; top: 0; width: 1600px; height: 84px; background-position: 0 0; }
+.reveal.grid-host .grid-frame > section::after { visibility: visible; }
 
 .reveal .kicker { top: 12px; font: 700 13px/1 var(--sans); letter-spacing: .14em; color: var(--deep); }
 .reveal h2 { top: 30px; font: 500 38px/1.12 var(--display); letter-spacing: -.01em; }
