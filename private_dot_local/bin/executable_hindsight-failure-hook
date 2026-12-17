@@ -69,8 +69,8 @@ def mask(text):
     return SECRET.sub("[redacted]", text)
 
 
-def repo_name(cwd):
-    """The name Hindsight uses for {gitProject}, so failures land in the session's bank.
+def project_root(cwd):
+    """The main checkout Hindsight uses for {gitProject}, or None outside a repository.
 
     Mirrors the client's resolveProjectRoot: the parent of a `.git` or dot-named
     bare common dir, else the common dir itself, with no suffix stripped.
@@ -83,11 +83,16 @@ def repo_name(cwd):
         common = out.stdout.strip().rstrip("/")
         if out.returncode == 0 and common:
             base = os.path.basename(common)
-            root = os.path.dirname(common) if base == ".git" or base.startswith(".") else common
-            return os.path.basename(root)
+            return os.path.dirname(common) if base == ".git" or base.startswith(".") else common
     except (OSError, subprocess.SubprocessError):
         pass
-    return os.path.basename(os.path.normpath(cwd)) or "unknown"
+    return None
+
+
+def repo_name(cwd):
+    """The name Hindsight uses for {gitProject}, so failures land in the session's bank."""
+    root = project_root(cwd)
+    return os.path.basename(root if root else os.path.normpath(cwd)) or "unknown"
 
 
 def is_noise(command, exit_code, error):
@@ -103,10 +108,27 @@ def is_noise(command, exit_code, error):
     return words[0] in QUIET_COMMANDS or words[:2] == ["git", "diff"]
 
 
+def is_disabled(cfg, cwd, repo):
+    """Honour the client's `disabled` switches: top level, `paths` prefixes and `banks`."""
+    if cfg.get("disabled"):
+        return True
+    if (cfg.get("banks") or {}).get(f"coding-agent::{repo}", {}).get("disabled"):
+        return True
+    # Like the client, a linked worktree inherits its main checkout's path section.
+    here = {os.path.normpath(cwd), os.path.realpath(cwd), project_root(cwd) or os.path.normpath(cwd)}
+    for prefix, section in (cfg.get("paths") or {}).items():
+        base = os.path.normpath(os.path.expanduser(prefix))
+        if (section or {}).get("disabled") and any(d == base or d.startswith(base + os.sep) for d in here):
+            return True
+    return False
+
+
 def retain(cfg, failure, harness):
     host_tags = [t for t in cfg.get("retainTags", []) if isinstance(t, str)]
     host = next((t.split(":", 1)[1] for t in host_tags if t.startswith("host:")), "unknown")
     repo = repo_name(failure["cwd"])
+    if is_disabled(cfg, failure["cwd"], repo):
+        return
     error = mask(failure["error"].strip())[:MAX_ERROR]
     command = mask(failure["command"].strip())[:MAX_COMMAND]
     first_line = error.splitlines()[0] if error else ""
@@ -228,6 +250,8 @@ def process_codex(cfg: dict, event: dict) -> None:
             seen = set(state.get("seen", []))
             retry_from = None
             cwd = str(event.get("cwd") or os.getcwd())
+            # The client skips the whole session, so commands run elsewhere are skipped too.
+            session_off = is_disabled(cfg, cwd, repo_name(cwd))
             while True:
                 start = transcript.tell()
                 line = transcript.readline()
@@ -237,7 +261,7 @@ def process_codex(cfg: dict, event: dict) -> None:
                 if failure is None or failure["id"] in seen:
                     continue
                 try:
-                    if not is_noise(failure["command"], failure["exit_code"], failure["error"]):
+                    if not session_off and not is_noise(failure["command"], failure["exit_code"], failure["error"]):
                         retain(cfg, failure, "codex")
                     seen.add(failure["id"])
                 except Exception as exc:

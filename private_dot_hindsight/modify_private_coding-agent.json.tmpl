@@ -17,6 +17,11 @@ import sys
 HOST = {{ $host | quote }}
 OS_LABEL = {{ $os | quote }}
 API_URL = {{ $url | quote }}
+{{- if eq .chezmoi.os "darwin" }}
+TEMP_DIRS = ["/tmp", "/private/tmp", "/var/folders", "/private/var/folders"]
+{{- else }}
+TEMP_DIRS = ["/tmp", "/var/tmp"]
+{{- end }}
 
 MANAGED = {
     # Without these two keys the client falls back to Hindsight Cloud.
@@ -80,6 +85,9 @@ MANAGED = {
     # Codex's own memory writer runs sessions inside ~/.codex/memories, a git
     # repo named "memories"; without this every one of them is retained too.
     "banks": {"coding-agent::memories": {"disabled": True}},
+    # Subagent scratchpads, eval replays and probes run here; recording them
+    # spawned throwaway banks and leaked eval answers into memory.
+    "paths": {d: {"disabled": True} for d in TEMP_DIRS},
     "defaultBankConfig": {
         "enable_observations": True,
         "enable_auto_consolidation": True,

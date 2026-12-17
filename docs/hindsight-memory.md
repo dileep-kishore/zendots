@@ -132,6 +132,13 @@ reranks at most 100 candidates for these low-budget recalls
 (`HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW` in the LaunchAgent). The default
 300 took about 4 seconds; 100 takes under 2.
 
+Sessions that start under a temporary directory are not recorded: `/tmp`,
+`/private/tmp`, `/var/folders` and `/private/var/folders` on macOS, and `/tmp`
+and `/var/tmp` on Linux. Subagent scratchpads, eval replays and probes run
+there. Recording them created a new throwaway bank per directory and stored
+eval answers that later sessions recalled. The client's `paths` section turns
+memory off for those prefixes, and the failure hook skips them too.
+
 Machine facts live inside each project's bank. No memory spans projects, so a
 fact about macmini learned in one repository does not appear in another.
 
@@ -170,6 +177,10 @@ chained command such as `[ -f x ] && pytest` is recorded. It skips exit 130 and
 143, which mean the user interrupted the command. A repeated failure with the
 same command and first error line on the same machine replaces the earlier
 record; the same failure on another machine is kept separately.
+
+The hook honours the client config's `disabled` switches: the top-level key,
+a `paths` prefix containing the command's directory, and a disabled bank such
+as `coding-agent::memories`.
 
 The hook never prints to stdout and always exits 0, so it cannot block an
 agent. It logs each record it sends, and each error, to
