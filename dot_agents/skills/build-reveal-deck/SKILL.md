@@ -109,7 +109,7 @@ the animation order, the arrow timing and the text against the logos. Close
 any tab you opened, and stop the server you started.
 
 Then run the headless audit, at the presenting size and at least once at a
-projector shape:
+projector shape or a window taller than 16:9, and look at those screenshots too:
 
 ```bash
 python3 ~/.agents/skills/build-reveal-deck/scripts/deck.py check <deck> [--size 1280x960]

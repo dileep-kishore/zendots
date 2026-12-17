@@ -2,7 +2,7 @@
 
 The slide is 1600x900 and reveal scales it to the window. Most layouts place
 elements with absolute positions inside `.stage`. The stage is 1440x588, or
-1440x650 with `.stage.tall`. Copy markup from the starter slides rather than
+1440x650 with `.stage.tall`. The KBase theme has a narrow 84px header, so its stage is 1440x736 from top 104px, tall or not. `deck.js` pins the slide to the top of the window, so a window taller than 16:9 leaves its spare height below the slide. Copy markup from the starter slides rather than
 writing it from scratch.
 
 ## Frame
@@ -25,7 +25,9 @@ writing it from scratch.
 - `.source` is a small grey line that names the source of a number. Place it
   with inline `left` and `bottom`.
 - In the KBase theme, keep text clear of the logos at the bottom right.
-  `check` flags any overlap.
+  `check` flags any overlap. The logos sit at the window's bottom edge, level
+  with the slide counter, and are hidden on a `section.title-slide`.
+- The slide sits at the top of a window taller than 16:9.
 
 ## Text slides
 

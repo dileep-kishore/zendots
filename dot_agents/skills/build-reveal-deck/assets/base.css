@@ -128,3 +128,11 @@ html, body { background: var(--bg); }
   html[data-motion="respect-system"] .reveal .slides section, html[data-motion="respect-system"] .reveal .fragment { transition-duration: 1ms !important; }
   html[data-motion="respect-system"] .reveal section.present .enter, html[data-motion="respect-system"] .flow, html[data-motion="respect-system"] .reveal .slides section * { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* deck.js sets --slides-top so the slide sits at the top of a window taller than 16:9 */
+html.pin-top .reveal .slides { top: var(--slides-top) !important; bottom: auto !important; }
+
+/* footer logos: deck.js adds .deck-logos at the window's bottom edge; a theme with logos draws them on it */
+.reveal .deck-logos { position: absolute; z-index: 30; pointer-events: none; transition: opacity .4s; }
+.reveal.on-title .deck-logos { opacity: 0; }
+html.print-pdf .deck-logos { display: none; }

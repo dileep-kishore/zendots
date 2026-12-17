@@ -54,3 +54,30 @@ Reveal.on('fragmentshown', e => e.fragments.forEach(f => {
 Reveal.on('fragmenthidden', e => e.fragments.forEach(f => markerTargets(f).forEach(el => setMarker(el, false))));
 Reveal.on('ready', () => { measureDraws(); syncMarkers(); });
 Reveal.on('slidechanged', () => { measureDraws(); syncMarkers(); });
+
+// Reveal centres the slide, so a window taller than 16:9 left an empty band above the title.
+function pinTop() {
+  if (Reveal.isPrintView()) return;
+  // Reveal centres with translate(-50%,-50%) when it scales by transform; at scale 1 or with zoom it uses margin:auto instead.
+  const byTransform = /translate/.test(Reveal.getSlidesElement().style.transform);
+  document.documentElement.style.setProperty('--slides-top', byTransform ? (Reveal.getConfig().height * Reveal.getScale() / 2) + 'px' : '0px');
+  document.documentElement.classList.add('pin-top');
+}
+Reveal.on('ready', pinTop);
+Reveal.on('resize', pinTop);
+addEventListener('resize', () => requestAnimationFrame(pinTop));
+
+// Footer logos live outside the slide, at the window's bottom edge like the slide counter. A theme draws them
+// on .deck-logos; --slide-side is the empty margin beside a slide in a window wider than 16:9.
+const deckLogos = document.createElement('div');
+deckLogos.className = 'deck-logos'; deckLogos.setAttribute('aria-hidden', 'true');
+Reveal.getRevealElement().appendChild(deckLogos);
+function placeFooter() {
+  const s = Reveal.getScale(), side = Math.max(0, (Reveal.getRevealElement().clientWidth - Reveal.getConfig().width * s) / 2);
+  document.documentElement.style.setProperty('--deck-scale', s);
+  document.documentElement.style.setProperty('--slide-side', side + 'px');
+  Reveal.getRevealElement().classList.toggle('on-title', !!Reveal.getCurrentSlide()?.classList.contains('title-slide'));
+}
+Reveal.on('ready', placeFooter);
+Reveal.on('resize', placeFooter);
+Reveal.on('slidechanged', placeFooter);

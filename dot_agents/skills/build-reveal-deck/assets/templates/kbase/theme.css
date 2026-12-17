@@ -30,12 +30,22 @@
 .reveal .slide-number { background: transparent; color: var(--muted); font: 500 16px var(--sans); left: 122px; right: auto; bottom: 21px; }
 .reveal .controls { left: 104px; right: auto; }
 
-/* the band is drawn oversized so it still fills the top edge when the window is wider or taller than 16:9 */
-.reveal .slides > section::before { content: ""; position: absolute; left: -1600px; top: -900px; width: 4800px; height: 1026px; background: url(assets/kbase-band.png) 1600px 900px / 1600px 126px no-repeat, #bfecf0; pointer-events: none; }
+/* a narrow band: the image is cropped to its top 84px; it extends sideways to fill windows wider than 16:9 */
+.reveal .slides > section::before { content: ""; position: absolute; left: -1600px; top: -900px; width: 4800px; height: 984px; background: url(assets/kbase-band.png) 1600px 900px / 1600px 126px no-repeat, #bfecf0; pointer-events: none; }
 .reveal .slides > section::after { content: ""; position: absolute; right: 36px; bottom: 12px; width: 260px; height: 52px; background: url(assets/doe-kbase.png) right center / contain no-repeat; pointer-events: none; }
+/* The logos show on .deck-logos at the window's bottom right, since the slide is pinned to the top of the window.
+   The hidden ::after keeps their footprint on the slide, which deck.py check tests against, and prints in PDF view. */
+.reveal .slides > section::after { visibility: hidden; }
+html.print-pdf .reveal .slides > section::after { visibility: visible; }
+.reveal .slides > section.title-slide::after { display: none; }
+.reveal .deck-logos { right: calc(var(--slide-side, 0px) + 36px * var(--deck-scale, 1)); bottom: calc(12px * var(--deck-scale, 1)); width: calc(260px * var(--deck-scale, 1)); height: calc(52px * var(--deck-scale, 1)); background: url(assets/doe-kbase.png) right center / contain no-repeat; }
 
-.reveal .kicker { top: 22px; font: 700 15px/1 var(--sans); letter-spacing: .14em; color: var(--deep); }
-.reveal h2 { top: 46px; font: 500 46px/1.12 var(--display); letter-spacing: -.01em; }
+.reveal .kicker { top: 12px; font: 700 13px/1 var(--sans); letter-spacing: .14em; color: var(--deep); }
+.reveal h2 { top: 30px; font: 500 38px/1.12 var(--display); letter-spacing: -.01em; }
+/* the narrow header leaves the stage 1440x736 */
+.reveal .stage, .reveal .stage.tall { top: 104px; bottom: 60px; }
+.reveal .bullets, .reveal .prose { top: 140px; }
+.reveal .takeaway { bottom: 78px; }
 .title-logo { position: absolute; left: 80px; top: 170px; height: 132px; }
 .title-wrap { top: 350px; width: 760px; }
 .title-wrap .eyebrow { font: 700 18px/1 var(--sans); color: var(--deep); }
