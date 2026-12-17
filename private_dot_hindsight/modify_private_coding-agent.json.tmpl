@@ -32,6 +32,8 @@ MANAGED = {
         "budget": "low",
         "max_tokens": 2000,
     },
+    # The CPU-only reranker spends the 5 s recall budget on long prompts.
+    "injectQueryMaxChars": 300,
     "codebaseSurvey": False,
     "gitIngest": "message",
     "retainSessions": True,

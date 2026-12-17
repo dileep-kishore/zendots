@@ -125,6 +125,13 @@ consolidates them into observations. In testing that took about 100 seconds.
 The client's tool guide tells agents to check any memory against the current
 files, and to follow the files when they disagree.
 
+The recall search uses only the first 300 characters of the prompt
+(`injectQueryMaxChars`). The server reranks on CPU, and a long prompt used up
+the 5-second recall budget, so most recalls returned nothing. The server also
+reranks at most 100 candidates for these low-budget recalls
+(`HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW` in the LaunchAgent). The default
+300 took about 4 seconds; 100 takes under 2.
+
 Machine facts live inside each project's bank. No memory spans projects, so a
 fact about macmini learned in one repository does not appear in another.
 
@@ -292,6 +299,19 @@ On macmini, use `http://127.0.0.1:8888/health`. A request to
 `session_start`, then `inject_recall` with the number of memories injected,
 then `retain_ok` after the session is saved. The failure hook writes to
 `failure-hook.log` in the same directory.
+
+To see whether memory reaches the agents, count recall outcomes and credited
+turns. A healthy client logs far more `inject_recall` than
+`inject_recall_failed`:
+
+```bash
+jq -r 'select(.event|test("^inject_recall")) | .event' \
+  ~/.hindsight/coding-agents-logs/diag.jsonl | sort | uniq -c
+npx @vectorize-io/hindsight-coding-agents stats   # tool calls and credited turns per agent
+```
+
+`GET /v1/default/banks` returns 100 banks per page by default. Pass `limit`
+(up to 1,000) and `offset` to see the rest.
 
 On macmini, the server logs to `~/.hindsight-server/logs/api.out.log` and
 `api.err.log`, at warning level. These commands show the agent's state and

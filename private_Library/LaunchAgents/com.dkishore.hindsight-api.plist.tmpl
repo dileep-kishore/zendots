@@ -35,6 +35,10 @@
     <string>local</string>
     <key>HINDSIGHT_API_RERANKER_PROVIDER</key>
     <string>local</string>
+    <!-- The CPU cross-encoder takes about 4 s for the default 300 candidates,
+         over the clients' 5 s automatic-recall budget, which uses "low". -->
+    <key>HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW</key>
+    <string>100</string>
     <key>HINDSIGHT_API_DECISION_MODEL_PROVIDER</key>
     <string>none</string>
     <key>HINDSIGHT_API_OTEL_TRACES_ENABLED</key>
