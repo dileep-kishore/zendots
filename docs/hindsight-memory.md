@@ -44,7 +44,7 @@ The memory stays on macmini. The server computes embeddings and reranking
 locally (`HINDSIGHT_API_EMBEDDINGS_PROVIDER=local`,
 `HINDSIGHT_API_RERANKER_PROVIDER=local`). OpenTelemetry tracing is off.
 
-Claude Haiku (`claude-haiku-4-5`) extracts facts from each session. The
+Claude Haiku (`claude-haiku-5-5`) extracts facts from each session. The
 server's `claude-code` provider runs it through macmini's Claude login, so it
 needs no API key. Hindsight's documentation warns that using a subscription
 for automated calls may conflict with Anthropic's terms outside personal,
