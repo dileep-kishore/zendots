@@ -119,6 +119,7 @@ enforce(doc, MANAGED)
 for section, key in (
     ("enabledPlugins", "ponytail@ponytail"),
     ("extraKnownMarketplaces", "ponytail"),
+    ("modelSettings", "claude-fable-5-1"),
 ):
     entries = doc.get(section)
     if isinstance(entries, dict):
