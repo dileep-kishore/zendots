@@ -6,7 +6,7 @@ while managing packages, model selection, thinking level, and theme.
 
 ## Settings and deployment
 
-The configured default is `openai-codex/gpt-5.6-sol` with high thinking and
+The configured default is `openai-codex/gpt-6.3-astra` with high thinking and
 Catppuccin Mocha. This is a configured preference, not a guarantee that a model
 is available to the signed-in provider. Use `pi --list-models` to inspect the
 current catalog; unavailable entries in `enabledModels` can produce warnings.
@@ -105,7 +105,7 @@ preset's active tools and reported when the mode is selected interactively.
 
 | Agent | Role | Context and model selection |
 | --- | --- | --- |
-| `scout` | Fast read-only reconnaissance | Fresh; GPT-5.3 Codex Spark, low thinking; no fallback model, since pi-subagents 0.88 removed `fallbackModels` |
+| `scout` | Fast read-only reconnaissance | Fresh; GPT-6 Luna, low thinking; no fallback model, since pi-subagents 0.88 removed `fallbackModels` |
 | `planner` | Evidence-backed implementation planning | Forked; no model override, high thinking |
 | `worker` | Sole-writer implementation | Forked; no model override, high thinking |
 | `reviewer` | Adversarial diff or plan review | Fresh; no model override, high thinking |

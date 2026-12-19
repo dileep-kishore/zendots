@@ -1,17 +1,15 @@
 {{- /* chezmoi:modify-template */ -}}
 {{ default "{}" .chezmoi.stdin | fromJson
   | setValueAtPath "defaultProvider" "openai-codex"
-  | setValueAtPath "defaultModel" "gpt-5.6-sol"
+  | setValueAtPath "defaultModel" "gpt-6.3-astra"
   | setValueAtPath "defaultThinkingLevel" "high"
   | setValueAtPath "theme" "catppuccin-mocha"
   | setValueAtPath "collapseChangelog" true
   | setValueAtPath "autocompleteMaxVisible" 8
   | setValueAtPath "enabledModels" (list
-      "openai-codex/gpt-5.6-sol"
-      "openai-codex/gpt-5.5"
-      "openai-codex/gpt-5.4"
-      "openai-codex/gpt-5.4-mini"
-      "openai-codex/gpt-5.3-codex-spark"
+      "openai-codex/gpt-6.3-astra"
+      "openai-codex/gpt-6.2-sol"
+      "openai-codex/gpt-6-luna"
     )
   | setValueAtPath "packages" (list
       "npm:pi-subagents@0.88.0"

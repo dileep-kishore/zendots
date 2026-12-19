@@ -1,6 +1,6 @@
 [codex_managed]
-model = "gpt-6.2-sol"
-review_model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
+review_model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 service_tier = "default"
 

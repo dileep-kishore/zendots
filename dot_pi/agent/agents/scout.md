@@ -1,7 +1,7 @@
 ---
 name: scout
 description: Fast read-only reconnaissance that returns compact, evidence-backed context for another agent
-model: openai-codex/gpt-5.3-codex-spark
+model: openai-codex/gpt-6-luna
 thinking: low
 tools: read, grep, find, ls, bash, contact_supervisor
 systemPromptMode: replace
