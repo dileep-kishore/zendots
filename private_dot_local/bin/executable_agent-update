@@ -12,6 +12,8 @@ Usage
 -----
 agent-update [TOOL ...]
     Update every tool, or only the named ones. Pinned tools are skipped.
+    When agy is included, ``agy-t3-check`` then confirms T3 Code's
+    Antigravity login and, on macOS, restores it from agy's keychain login.
 agent-update pin TOOL VERSION --until DATE --reason TEXT [--keep-binary]
     Hold TOOL at VERSION. ``--keep-binary`` saves the executable so later
     runs put it back if something else updates the tool; it needs a
@@ -70,6 +72,8 @@ STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "stat
 PINS_FILE = CONFIG_DIR / "agent-update" / "pins.json"
 BINARIES_DIR = STATE_DIR / "agent-update" / "binaries"
 LOCK_FILE = STATE_DIR / "agent-update" / "lock"
+T3_SETTINGS = Path.home() / ".t3" / "userdata" / "settings.json"
+T3_ANTIGRAVITY = "antigravity"
 
 
 class Pin(BaseModel):
@@ -223,6 +227,61 @@ def update(tool: str) -> dict:
     return result
 
 
+def t3_antigravity_enabled() -> bool:
+    """Whether T3 Code has the work Antigravity instance switched on.
+
+    Raises OSError or ValueError when the settings exist but cannot be read.
+    """
+    try:
+        settings = json.loads(T3_SETTINGS.read_text())
+    except FileNotFoundError:
+        return False
+    instances = settings.get("providerInstances") if isinstance(settings, dict) else {}
+    entry = instances.get(T3_ANTIGRAVITY) if isinstance(instances, dict) else None
+    return (
+        isinstance(entry, dict)
+        and entry.get("driver") == "antigravity"
+        and entry.get("enabled", True) is not False
+    )
+
+
+def check_t3_antigravity() -> dict | None:
+    """Confirm T3 can still use agy's Enterprise login, repairing it on macOS."""
+    result = {"tool": "t3-antigravity", "log": []}
+    try:
+        if not t3_antigravity_enabled():
+            return None
+    except (OSError, ValueError) as exc:
+        return result | {"status": "failed", "log": [f"{T3_SETTINGS}: {exc}"]}
+    if shutil.which("agy-t3-check") is None:
+        return result | {"status": "failed", "log": ["agy-t3-check is not on PATH"]}
+    # No prompt, so the daily check never spends the weekly Antigravity quota.
+    cmd = ["agy-t3-check", "--instance", T3_ANTIGRAVITY, "--no-prompt"]
+    cmd += ["--expect-tier", "gcp-"]
+    if sys.platform == "darwin":
+        cmd.append("--repair")
+    try:
+        proc = run(cmd)
+    except subprocess.TimeoutExpired:
+        return result | {"status": "timeout"}
+    except OSError as exc:
+        return result | {"status": "failed", "log": [str(exc)]}
+    try:
+        summary = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        summary = {}
+    if not isinstance(summary, dict) or not summary:
+        log = (proc.stderr or proc.stdout).strip().splitlines()
+        return result | {"status": "failed", "log": log[-5:]}
+    for key in ("first_error", "error", "repair"):
+        if summary.get(key):
+            result["log"].append(f"{key}: {summary[key]}")
+    if summary.get("repaired") and summary.get("ok"):
+        result["log"].append("restored T3's Antigravity login from agy's keychain")
+        return result | {"status": "repaired"}
+    return result | {"status": "ok" if summary.get("ok") else "failed"}
+
+
 def hold(tool: str, pin: Pin) -> dict:
     """Skip the update and put the pinned binary back if the tool drifted."""
     result = {"tool": tool, "status": "pinned", "log": []}
@@ -283,12 +342,18 @@ def cmd_update(tools: list[str]) -> int:
         with ThreadPoolExecutor(len(selected)) as pool:
             results = list(pool.map(worker, selected))
 
+    # agy updates are one way T3's Antigravity login breaks, so check it after.
+    if "agy" in selected and (login := check_t3_antigravity()):
+        results.append(login)
+
     style = {
         "updated": "green",
         "up to date": "dim",
         "missing": "yellow",
         "pinned": "yellow",
         "restored": "yellow",
+        "repaired": "yellow",
+        "ok": "dim",
     }
     table = Table("tool", "before", "after", "status")
     for r in results:

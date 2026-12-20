@@ -358,9 +358,19 @@ drifts to another version. `agent-update pins` prints the pins as JSON, and
 The shell and fish environments set `AGY_CLI_DISABLE_AUTO_UPDATE=1`, so agy
 cannot update itself behind a pin; agent-update owns agy updates.
 `agy-t3-check` replays T3 Code's Antigravity handshake with T3's environment
-against a temporary copy of the provider profile and prints a JSON result. agy
-reads sign-in tokens from the OS keychain or keyring, which an SSH session
-usually cannot reach, so run it from a desktop session.
+against a temporary copy of the provider profile and prints a JSON result.
+Since T3 0.1.18, an `oauth-personal` instance reads its login from
+`antigravity-acp/antigravity-oauth-token` in its profile, not the keychain
+that terminal agy uses. T3's own sign-in writes a consumer login there, which
+the LBNL account cannot use. `--repair` works only on macOS and only on the
+`antigravity` instance. When that check fails on login, it copies agy's
+Gemini Enterprise keychain login into the file, keeps the old file as
+`antigravity-oauth-token.bak-agy-t3-check`, and checks again. It never
+repairs a quota error, a timeout or an agy crash. After every run that
+includes agy, agent-update runs `agy-t3-check --no-prompt --expect-tier gcp-`
+when T3's `antigravity` instance is enabled, adding `--repair` on macOS. A
+failure shows as a `t3-antigravity` row. The keychain is locked over SSH, so
+run a manual repair from a desktop session.
 
 On macOS, the `com.dkishore.codex-shadow-clean` launchd agent watches
 `~/.codex_work`, the shadow home of T3 Code's `ChatGPT - Work` Codex provider.
