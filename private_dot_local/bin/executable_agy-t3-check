@@ -6,16 +6,25 @@
 
 Replays T3's ACP handshake (initialize, authenticate, session/new, model
 and thought-level selection, one prompt) with T3's environment against a
-throwaway copy of the provider's profile, so the real profile is never
-touched. Prints a JSON summary; exits 0 only when every step passes.
+throwaway copy of the provider's profile, so the check never writes to the
+real profile. Prints a JSON summary; exits 0 only when every step passes.
+
+``--repair`` is the one exception. On macOS, for the work instance
+(``antigravity``, signed in with ``oauth-personal``), a login failure (sign-in
+rejected, a tier that is not Gemini Enterprise, license error) copies agy's
+Gemini Enterprise login from the keychain into the instance's token file,
+then checks again. Timeouts, agy crashes and quota errors are never repaired.
+The previous token file is kept as ``antigravity-oauth-token.bak-agy-t3-check``.
 
 Usage
 -----
 agy-t3-check [--instance antigravity] [--model gemini-4-neon] [--thought low]
-             [--expect-tier gcp-] [--auth-method METHOD]
+             [--expect-tier gcp-] [--auth-method METHOD] [--no-prompt]
+             [--repair]
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -35,9 +44,12 @@ from typing import Any
 TOKEN = "AGY_T3_CHECK_OK"
 STEP_TIMEOUT = 90
 PROMPT_TIMEOUT = 180
-# T3 builds the profile from these. agy still prefers the OS keychain or
-# keyring, which an SSH session usually cannot reach.
+# T3 0.1.18 makes an oauth-personal instance read its login from this file,
+# not the OS keychain that terminal agy uses.
+TOKEN_FILE = "antigravity-acp/antigravity-oauth-token"
+# T3 builds the profile from these.
 PROFILE_FILES = [
+    TOKEN_FILE,
     "antigravity-acp/acp_token.json",
     "antigravity-acp/acp_business_token.json",
     "antigravity-acp/installation_id",
@@ -59,6 +71,7 @@ T3_ENV_DROP = {
     "AGY_ACP_ENABLE_OAUTH",
     "GEMINI_HOME",
     "AGY_ACP_FORCE_FILE_STORAGE",
+    "AGY_CLI_FORCE_FILE_TOKEN_STORAGE",
     "AGY_CLI_DISABLE_AUTO_UPDATE",
     "BROWSER",
     "PYTHONUNBUFFERED",
@@ -71,6 +84,19 @@ LINUX_CA_BUNDLES = [
     "/etc/pki/tls/certs/ca-bundle.crt",
     "/etc/ssl/cert.pem",
 ]
+# Terminal agy's login: a go-keyring item holding the same JSON as TOKEN_FILE.
+KEYCHAIN_ITEM = ["-s", "gemini", "-a", "antigravity"]
+KEYRING_PREFIX = "go-keyring-base64:"
+# A new login cannot lift a quota, so these failures are never repaired.
+QUOTA_MARKERS = ("RESOURCE_EXHAUSTED", "429", "usage limit")
+# Failures of the check itself, not of the login: a new login cannot fix them.
+TRANSPORT_MARKERS = ("timed out after", "agy acp exited")
+# The only instance --repair may write to; the personal one is consumer on purpose.
+REPAIR_INSTANCE = "antigravity"
+
+
+class RepairError(Exception):
+    """The keychain login cannot fix this instance."""
 
 
 def obj(value: Any) -> dict[str, Any]:
@@ -89,6 +115,7 @@ def t3_environment(home: Path, auth: str) -> dict[str, str]:
                 break
     if auth == "oauth-personal":
         env["SSH_CONNECTION"] = base.get("SSH_CONNECTION") or "127.0.0.1 0 127.0.0.1 0"
+        env["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1"
     # T3 points BROWSER at a stub; false makes a sign-in attempt fail the same way.
     return env | {
         "GEMINI_HOME": str(home),
@@ -260,6 +287,8 @@ def handshake(
         for o in created.get("configOptions") or []
     }
     result["models"] = options.get("model", [])
+    if not result["models"]:
+        return result | {"error": "session/new offered no models"}
     # T3 selects models through these config options, not session/set_model.
     for config_id, value in (("model", args.model), ("thought_level", args.thought)):
         if value not in options.get(config_id, []):
@@ -268,6 +297,8 @@ def handshake(
         switched = acp.call("session/set_config_option", params)
         if error := failed(f"set {config_id}", switched):
             return result | {"error": error}
+    if args.no_prompt:
+        return result | {"ok": True, "prompt": "skipped"}
     prompt = [{"type": "text", "text": f"Reply with exactly: {TOKEN}"}]
     answer = acp.call(
         "session/prompt",
@@ -281,20 +312,11 @@ def handshake(
     return result | {"ok": True}
 
 
-def check(args: argparse.Namespace) -> dict[str, Any]:
-    userdata = Path(args.userdata).expanduser()
-    config = instance_config(userdata, args.instance)
-    auth = args.auth_method or config.get("authMethod") or "oauth-personal"
-    digest = hashlib.sha256(args.instance.encode()).hexdigest()
-    profile = userdata / "providers" / "antigravity" / digest
+def run_once(
+    args: argparse.Namespace, profile: Path, config: dict[str, Any], auth: str
+) -> dict[str, Any]:
+    """Run the handshake against a throwaway copy of ``profile``."""
     binary = config.get("binaryPath") or "agy"
-    result: dict[str, Any] = {
-        "host": socket.gethostname(),
-        "instance": args.instance,
-        "auth_method": auth,
-        "binary": shutil.which(binary),
-        "ok": False,
-    }
     # The copy holds sign-in tokens: keep it private and always delete it.
     with tempfile.TemporaryDirectory(prefix="agy-t3-check-") as tmp:
         home = Path(tmp) / "profile"
@@ -306,11 +328,116 @@ def check(args: argparse.Namespace) -> dict[str, Any]:
         try:
             acp = Acp(cmd, workspace, t3_environment(home, auth))
         except OSError as exc:
-            return result | {"error": f"start: {exc}"}
+            return {"ok": False, "error": f"start: {exc}"}
         try:
-            return result | handshake(acp, args, auth, workspace)
+            return handshake(acp, args, auth, workspace)
         finally:
             acp.close()
+
+
+def needs_login(result: dict[str, Any]) -> bool:
+    """Whether a fresh Enterprise login could fix a failed run."""
+    error = str(result.get("error", ""))
+    if any(marker in error for marker in QUOTA_MARKERS + TRANSPORT_MARKERS):
+        return False
+    if error.startswith("authenticate:") or "valid license" in error:
+        return True
+    # Authenticated, but not as Gemini Enterprise: the consumer sign-in T3 offers.
+    signed_in = "tier" in result
+    return signed_in and not str(result["tier"]).startswith("gcp-")
+
+
+def keychain_login() -> dict[str, Any]:
+    """Read terminal agy's login and insist it is Gemini Enterprise."""
+    if sys.platform != "darwin":
+        raise RepairError("repair reads the macOS keychain; this is not macOS")
+    proc = subprocess.run(
+        ["security", "find-generic-password", *KEYCHAIN_ITEM, "-w"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    raw = proc.stdout.strip()
+    if proc.returncode != 0 or not raw.startswith(KEYRING_PREFIX):
+        # Over SSH the login keychain is locked, so the item reads as missing.
+        raise RepairError("agy keychain login is missing or unreadable")
+    login = obj(json.loads(base64.b64decode(raw.removeprefix(KEYRING_PREFIX))))
+    tier = str(login.get("user_tier", ""))
+    if login.get("auth_method") != "gcp" or not tier.startswith("gcp-"):
+        raise RepairError(
+            f"agy keychain login is {login.get('auth_method')}/{tier or 'no tier'}, "
+            "not Gemini Enterprise; sign in with agy first"
+        )
+    if not obj(login.get("token")).get("refresh_token"):
+        raise RepairError("agy keychain login has no refresh token")
+    return login
+
+
+def same_login(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Equal apart from the short-lived access token both sides refresh."""
+    keys = ("auth_method", "user_tier", "project_id")
+    refresh = obj(a.get("token")).get("refresh_token")
+    return refresh == obj(b.get("token")).get("refresh_token") and all(
+        a.get(k) == b.get(k) for k in keys
+    )
+
+
+def repair(profile: Path) -> str | None:
+    """Copy the keychain login over the instance's token file; return the backup."""
+    login = keychain_login()
+    target = profile / TOKEN_FILE
+    backup = None
+    if target.is_file():
+        try:
+            current = obj(json.loads(target.read_text()))
+        except ValueError:
+            # Unreadable JSON or bytes: replace it, keeping the backup below.
+            current = {}
+        if same_login(current, login):
+            raise RepairError("T3 already holds agy's keychain login")
+        backup = target.with_name(target.name + ".bak-agy-t3-check")
+        shutil.copy2(target, backup)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # mkstemp creates the file 0600, which the tokens need.
+    fd, name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.")
+    try:
+        with os.fdopen(fd, "w") as handle:
+            handle.write(json.dumps(login))
+        os.replace(name, target)
+    except OSError:
+        Path(name).unlink(missing_ok=True)
+        raise
+    return str(backup) if backup else None
+
+
+def check(args: argparse.Namespace) -> dict[str, Any]:
+    userdata = Path(args.userdata).expanduser()
+    config = instance_config(userdata, args.instance)
+    auth = args.auth_method or config.get("authMethod") or "oauth-personal"
+    digest = hashlib.sha256(args.instance.encode()).hexdigest()
+    profile = userdata / "providers" / "antigravity" / digest
+    result: dict[str, Any] = {
+        "host": socket.gethostname(),
+        "instance": args.instance,
+        "auth_method": auth,
+        "binary": shutil.which(config.get("binaryPath") or "agy"),
+        "ok": False,
+    }
+    first = result | run_once(args, profile, config, auth)
+    if first["ok"] or not args.repair or not needs_login(first):
+        return first
+    if args.instance != REPAIR_INSTANCE or auth != "oauth-personal":
+        return first | {
+            "repair": f"skipped: repair serves only {REPAIR_INSTANCE!r} "
+            "with oauth-personal"
+        }
+    try:
+        backup = repair(profile)
+    except (RepairError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return first | {"repair": f"skipped: {exc}"}
+    second = result | run_once(args, profile, config, auth)
+    return second | {"repaired": True, "first_error": first["error"], "backup": backup}
 
 
 def main() -> int:
@@ -321,6 +448,14 @@ def main() -> int:
     parser.add_argument("--expect-tier", default="", help="tier id prefix, e.g. gcp-")
     parser.add_argument("--auth-method", help="override the configured method")
     parser.add_argument("--userdata", default="~/.t3/userdata")
+    parser.add_argument(
+        "--no-prompt", action="store_true", help="stop after model selection"
+    )
+    parser.add_argument(
+        "--repair",
+        action="store_true",
+        help="on a login failure, copy agy's keychain login into T3 and recheck",
+    )
     result = check(parser.parse_args())
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
