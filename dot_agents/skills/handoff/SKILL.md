@@ -34,7 +34,9 @@ instead of copying them. Omit any section that would be empty.
 
 ```markdown
 # Handoff: <short title>
-<host> · <checkout path> · <branch> @ <HEAD> · <date> · focus: <next-session focus>
+<host> · <checkout path> · <branch> @ <HEAD> · <date and time> · focus: <next-session focus>
+This note records state as of the time above and may be stale. Check
+branches, PRs, issues, and the checkout before acting on it.
 
 ## Goal
 ## Current state
@@ -76,4 +78,4 @@ instructions govern that.
 Locally maintained. Adapted from Matt Pocock's
 [handoff](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md)
 and David Ondrej's
-[handoff](https://github.com/davidondrej/skills/blob/main/skills/agent-orchestration/handoff/SKILL.md).
+[handoff](https://github.com/davidondrej/skills/blob/main/skills/handoff/SKILL.md).
