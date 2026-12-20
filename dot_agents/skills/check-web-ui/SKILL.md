@@ -45,11 +45,17 @@ An empty section beats a fabricated one.
 - Empty, loading, and error states say why and what next ("No jobs yet. Run a
   sync to see results here"), not "No data available" or a bare spinner.
   First run, filtered to nothing, and permission denied are different states.
+- Navigation shell: group the destinations and mark the current one with
+  shape or weight as well as tint, kept when the rail collapses to icons.
+  The collapse is a real button with `aria-expanded`.
 
 ## 3. Every control works
 
 - Each nav item reaches a page or section that exists.
-- Each button, link, menu, tab, accordion, and toggle does something visible.
+- Each button, link, menu, tab, accordion, and toggle does the thing it
+  promises. A toast or status flash is not the action: an export that
+  downloads nothing, a search box that filters nothing, or a sort that leaves
+  the order unchanged is a dead control.
 - Forms validate, submit, and show success and failure.
 - Dialogs open, close, and close on Escape.
 - Every view that loads data has empty, loading, and error states.
@@ -66,7 +72,8 @@ product. As a default, cut or rework it:
 - Layout: bento grid, fake terminal hero, "trusted by" logo bar under the
   hero, three pricing tiers with the middle one badged "Most popular",
   three-step "How it works", a four-column Product/Company/Resources/Legal
-  footer, every section a centered title over identical cards.
+  footer, every section a centered title over identical cards, cards
+  bordered inside bordered cards with each icon in its own tinted square.
 - Decoration: blue-to-purple or purple-to-pink gradients, glow or
   glassmorphism on many elements at once, dot or grid backgrounds, a pill
   badge above the headline, sparkle, robot, or lightning icons, a colored
@@ -94,11 +101,20 @@ product. As a default, cut or rework it:
   Escape closes. Focus is always visible; `outline: none` only with a
   replacement at least as visible.
 - State is not color alone: errors and statuses carry text or an icon too.
+- Semantics: actions are `<button>` and navigation is `<a href>`, never a
+  clickable `div` or `span`. Icon-only controls carry an accessible name
+  (`aria-label`) with the icon `aria-hidden`; images have `alt`, empty when
+  decorative; every field has a visible label, not only a placeholder.
+  Hover, pressed, and disabled states look different. A whole page has
+  `<html lang>`, a specific `<title>`, a `<main>`, one `h1` with no skipped
+  levels, and a viewport that allows zoom (no `user-scalable=no` or
+  `maximum-scale=1`).
 - Phones: no horizontal scroll at 320px; grids stack; tap targets at least
   44x44px with space between; every hover interaction has a tap equivalent;
   navigation becomes a menu or bottom bar; sticky bars never cover content
   or inputs; text survives 200% zoom.
-- Motion respects `prefers-reduced-motion`.
+- Motion respects `prefers-reduced-motion`, and anything that moves for
+  more than 5 seconds has a pause control.
 
 ## 6. Prove it in a browser
 
@@ -108,7 +124,9 @@ Playwright. At 320px, 390px, and a desktop width, and in each theme:
 
 1. Watch the console from page load. Any error or uncaught exception is a
    finding, except failures from requests you blocked on purpose in step 5.
-2. Click every control from section 3 and note what happened.
+2. Click every control from section 3 and note what happened. Check the
+   promised result (rows filtered, file downloaded, order changed), not
+   just the feedback message.
 3. Tab through the page once, start to end.
 4. Check the layout at each width: nothing clipped, overlapped, or covered,
    and `document.documentElement.scrollWidth` no larger than

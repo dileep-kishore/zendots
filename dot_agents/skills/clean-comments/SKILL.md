@@ -34,6 +34,14 @@ encoding declarations, shebangs, type comments and linter pragmas
 - Empty labels: `// Main logic`, `// Helper function`, `// Important!`.
 - TODOs that name no task: `// TODO: improve this`. Keep a TODO that says what
   and why.
+- Changelog notes: `// Added dark mode support`, `// Fixed overflow bug`,
+  `// Updated per review`, `// NEW: validate token`. Edit history belongs in
+  commits. If the line guards a lasting constraint, state the constraint
+  instead, without "added" or "fixed".
+- Excuses: `// In a real app you would validate this`,
+  `// Simplified for brevity`, `// Replace with actual API call`. Remove
+  them, or rewrite as a TODO that names the missing task. Leave the stub
+  code itself alone and list it in the output.
 - End markers: `} // end if`, `# end of function`.
 - Decorative emoji: `// ✅ Validation`, `// 🚀 Fast path`.
 - Stiff or loud wording: rewrite `// MAIN LOGIC` or a formal paragraph as a
@@ -76,7 +84,8 @@ Then run the project's formatter check and tests.
 ## Output
 
 Per file: comments removed, shortened, and any kept on purpose that a reader
-might expect gone, with one line saying why. For an audit, the proposed
-changes instead.
+might expect gone, with one line saying why. List any stubbed or unfinished
+code an excuse comment pointed at, with file and line. For an audit, the
+proposed changes instead.
 
 Adapted from `antislop-code` in miqdadbadjuber/anti-slop.
