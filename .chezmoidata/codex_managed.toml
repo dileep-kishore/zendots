@@ -29,7 +29,7 @@ args = ["-y", "@playwright/mcp@latest"]
 
 [codex_managed.mcp_servers.serena]
 command = "uvx"
-args = ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server", "--context", "codex", "--project-from-cwd"]
+args = ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server", "--context", "codex", "--project-from-cwd", "--enable-web-dashboard", "false", "--open-web-dashboard", "false"]
 
 [codex_managed.mcp_servers.linear]
 url = "https://mcp.linear.app/mcp"
