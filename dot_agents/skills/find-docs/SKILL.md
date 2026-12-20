@@ -31,7 +31,16 @@ npx ctx7@latest docs <libraryId> "<what the user is trying to do>"
 Pass a query to both (`docs` requires it); it drives ranking. Use the user's actual
 question ("React useEffect cleanup with async operations"), not a keyword
 ("hooks"). Keep secrets, credentials, personal data, and proprietary code out
-of queries.
+of queries. When you know the language the user writes in, add
+`--language <name>` to `docs` so examples in that language rank first.
+
+For a version migration, `get-upgrade-guide` returns the breaking changes,
+codemods, and deprecations between two versions. Pass the installed version,
+since a bare major means the newest release of that line:
+
+```bash
+npx ctx7@latest get-upgrade-guide <libraryId> <fromVersion> [toVersion]
+```
 
 Stay within three calls per question; each spends Context7 quota. If three
 attempts do not find it, use the best result and say so.
@@ -43,9 +52,11 @@ an exact name match, then description fit, snippet count, source reputation,
 and benchmark score. When several fit, say so and proceed with the best; ask
 only when the request itself is ambiguous.
 
-When the user names a version, use the matching `/org/project/version` ID
-from the `library` output, and disclose any mismatch when that version is not
-indexed.
+When the user's project or question names a version, pass it to `docs` as
+written with `--tag` (`--tag 15.4.3`, or `--tag ^15.4.3` from a
+`package.json`), even when the `library` output does not list it. Context7
+serves that version or the closest indexed one, and its source links show
+which; tell the user when the two differ.
 
 ## Failures
 
