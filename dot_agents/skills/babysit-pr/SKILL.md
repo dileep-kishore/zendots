@@ -198,8 +198,13 @@ describes, rather than writing it.
 ## 4. Fix and push
 
 Make the smallest change that answers each finding that held, preferring the
-fix that deletes or narrows code, run the project's
-checks, then commit the round as one commit, subject naming its dominant change.
+fix that deletes or narrows code. Prove each fix with a check that fails
+without it, such as a reproduction command or a throwaway test you delete
+afterwards; the project's suite passing does not show the finding is gone.
+Commit a new test only when it guards a named failure that existing checks
+miss, as the global instructions require, never by default for each finding.
+Run the project's checks, then commit the round as one commit, subject naming
+its dominant change.
 Every reply in the round cites that one SHA. The reply says what changed and the
 commit says where, which is the whole of the audit trail; a commit per thread
 only makes the branch grow a commit per finding per round.
