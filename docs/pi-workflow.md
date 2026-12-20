@@ -89,7 +89,7 @@ preset's active tools and reported when the mode is selected interactively.
 
 ## Subagents
 
-`pi-subagents@0.88.0` is configured with:
+`pi-subagents@0.90.0` is configured with:
 
 - asynchronous top-level runs;
 - up to eight concurrent children;

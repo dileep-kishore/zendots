@@ -12,10 +12,10 @@
       "openai-codex/gpt-6-luna"
     )
   | setValueAtPath "packages" (list
-      "npm:pi-subagents@0.88.0"
-      "npm:pi-lens@4.4.12"
+      "npm:pi-subagents@0.90.0"
+      "npm:pi-lens@4.7.0"
       "npm:pi-web-search@1.7.0"
-      "npm:@juicesharp/rpiv-ask-user-question@2.15.0"
-      "npm:@juicesharp/rpiv-todo@2.15.0"
+      "npm:@juicesharp/rpiv-ask-user-question@2.16.0"
+      "npm:@juicesharp/rpiv-todo@2.16.0"
     )
   | toPrettyJson }}
