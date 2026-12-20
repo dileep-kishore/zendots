@@ -73,7 +73,7 @@
 		}
 	},
 	"plugins": [
-		"@mohak34/opencode-notifier@1.1.2"{{ if eq (includeTemplate "hindsight-client" .) "true" }},
+		"@mohak34/opencode-notifier@1.4.0"{{ if eq (includeTemplate "hindsight-client" .) "true" }},
 		{{ joinPath .chezmoi.homeDir ".hindsight/coding-agents" | quote }}{{ end }}
 	],
 	"permissions": [
