@@ -364,9 +364,9 @@ concern. After each fix, update the finding's ledger row: `fixed` with the
 fix's file:line and the check or verdict that proves it, or still `open`.
 
 Locally maintained. Inspired by the neutral reviewer briefs in
-[gpt-review](https://github.com/davidondrej/skills/blob/main/skills/agent-orchestration/gpt-review/SKILL.md)
-and [fable-review](https://github.com/davidondrej/skills/blob/main/skills/agent-orchestration/fable-review/SKILL.md),
+[gpt-review](https://github.com/davidondrej/skills/blob/main/skills/gpt-review/SKILL.md)
+and [fable-review](https://github.com/davidondrej/skills/blob/main/skills/fable-review/SKILL.md),
 and the dual-review workflow in
-[total-review](https://github.com/davidondrej/skills/blob/main/skills/agent-orchestration/total-review/SKILL.md).
+[total-review](https://github.com/davidondrej/skills/blob/main/skills/total-review/SKILL.md).
 The bug bar follows the OpenAI Codex review rubric; find-then-refute follows
 Anthropic's code-review plugin, Juror, and Trail of Bits' fp-check.
