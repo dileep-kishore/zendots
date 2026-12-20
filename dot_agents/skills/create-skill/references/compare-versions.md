@@ -51,6 +51,11 @@ the run's record.
 
 ## 3. Judge blind
 
+First read each run's transcript for what it opened. A run that read the
+other copy, loaded the skill from `~/.agents/skills`, or read the skill's
+Git history may have followed the wrong version, so rerun it in a fresh
+context before judging that task.
+
 A fresh subagent that did not write the edit receives each task's two
 run records labelled A and B in random order, with the criteria. Strip
 version names and paths that reveal which is which. For every
@@ -59,6 +64,14 @@ record that decides it. Unblind only after it returns.
 
 The new version must pass every criterion the old one passed. A criterion
 both versions fail is a finding about the skill, not about the edit.
+When the old version passes every criterion on the task the edit targets,
+that task cannot show what the edit changes: make it harder and rerun both,
+at most twice. If the old version still passes everything, report the edit
+as unshown at the ceiling. A description-only edit leaves the body the runs
+follow unchanged, so skip the runs and check it as section 5 says.
+A one-criterion difference from one run per version can be noise, so rerun
+that task once per version; a difference that does not repeat is
+inconclusive.
 
 ## 4. Tune, then test once more
 
@@ -84,3 +97,6 @@ the scratch directory until the commit lands, then delete them.
 
 Claude Code's `skill-creator` plugin has scripted versions of these runs and
 description-trigger evaluations; this check works without it.
+
+Blinding and run checks adapted from Cursor pstack's
+[eval playbook](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/eval.md).
