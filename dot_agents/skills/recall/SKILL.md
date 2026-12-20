@@ -1,6 +1,6 @@
 ---
 name: recall
-description: Use when the user asks to recall, catch up on, or reconstruct where earlier Claude Code or Codex sessions left off on a project or topic before resuming work.
+description: Use when the user asks to recall or reconstruct where earlier Claude Code or Codex sessions left off on a project or topic before resuming work.
 disable-model-invocation: true
 ---
 

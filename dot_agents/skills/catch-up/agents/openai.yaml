@@ -1,0 +1,6 @@
+interface:
+  display_name: "Catch Up"
+  short_description: "Check whether this thread's work is still needed and where it stands"
+  default_prompt: "Use $catch-up to tell me where this work stands and whether it is still needed."
+policy:
+  allow_implicit_invocation: false
