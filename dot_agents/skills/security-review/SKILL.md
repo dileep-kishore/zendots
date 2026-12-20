@@ -29,15 +29,26 @@ holds on every route, not only the one in the diff:
   injection. Parameterized or structurally escaped, or concatenated?
 - **Access control:** authentication on every entry point; authorization on
   the specific object (can user A fetch user B's record by changing an ID?);
-  checks on the server, not only in the UI.
+  checks on the server, not only in the UI. A user allowed to update their
+  own record must not be able to set its authorization fields, such as role
+  or admin flags, through mass assignment or a row-level policy that limits
+  rows but not columns.
 - **Output:** XSS through unescaped rendering or raw-HTML sinks; open
   redirects; errors or logs that leak secrets, tokens, or personal data.
 - **Requests the server makes:** SSRF through user-supplied URLs; CSRF on
-  cookie-authenticated state changes.
+  cookie-authenticated state changes. `SameSite` cookies alone do not stop
+  CSRF, because sibling subdomains count as same-site. Look for a
+  session-bound token or a Fetch Metadata check that accepts only
+  same-origin requests, and for state changes on `GET`.
 - **Secrets:** hardcoded keys, secrets committed to history or config,
-  secrets sent to the client or into logs.
+  secrets sent to the client or into logs. A committed secret needs
+  rotation; rewriting history does not revoke it.
 - **Abuse:** missing rate or size limits on login, signup, uploads, and
-  expensive operations; unrestricted upload types and sizes.
+  expensive operations; unrestricted upload types and sizes. The server
+  must take an upload's type from its content, not the client's MIME type
+  or file name, store it under a server-chosen name outside the web root,
+  serve it with `X-Content-Type-Options: nosniff`, and decode images with a
+  pixel limit.
 - **Crypto and sessions:** homegrown crypto, weak randomness for tokens,
   tokens that never expire or survive logout, JWTs accepted without
   signature and audience checks.
@@ -75,9 +86,9 @@ to the sink, report it.
 
 Findings ordered by impact, each with location, the path from entry to sink,
 evidence, and the smallest fix that closes it, preferably by routing through
-the project's existing safeguard. Then coverage: the boundaries traced, and
-anything that could not be checked, such as deployment config or secrets
-outside the repository.
+the project's existing safeguard. Cite a found secret by file and line, never
+by its value. Then coverage: the boundaries traced, and anything that could
+not be checked, such as deployment config or secrets outside the repository.
 
 Fix only when fixes were requested. Do not probe systems beyond the local
 environment without authorization.
