@@ -146,18 +146,12 @@ diff does not show, a related issue, and how to undo the change when
 migration, external state). Never an empty section. Never a
 file-by-file summary.
 
-Screenshots the session already took of a visible change, or that the user
-asks for, go under the Solution paragraph they show. Upload them instead of
-committing them to the branch:
-
-```bash
-python3 ~/.agents/skills/open-pr/scripts/pr-images.py --name <branch without type/> <image>...
-```
-
-It adds them to the repository's one `pr-assets` branch and prints Markdown
-lines pinned to that commit; paste those. Never create another image branch,
-or delete or force-push `pr-assets`: merged PRs link into it. When the script
-refuses, follow [references/pr-images.md](references/pr-images.md).
+For screenshots the session took of a visible change or the user requests,
+prepare a Markdown PR artifact. Use native inline attachments when requested
+or when artifacts are unavailable. Keep personal drafts local. An HTML
+walkthrough for a second opinion or a PR to revisit needs explicit approval
+to publish. Follow [PR evidence](references/pr-images.md) for preparation,
+privacy checks and publication. Leave the body free of placeholder links.
 
 Keep it to what a reviewer can read before opening the diff. A PR with more
 logical changes gets more Solution paragraphs, not longer ones. Under three
@@ -215,8 +209,12 @@ When the work has a Linear issue (named in the request, or tracked in a
 linked repo), move it to In Review with the PR link, as `linear-track` step 4
 says.
 
-Report the URL, the commits and any fold made, the `pr-assets` commit when
-images were uploaded, each `REVIEW.md` Human review path the PR touches, then
+Once the PR exists, publish and verify the prepared evidence against its
+tested head and add the direct links per [PR evidence](references/pr-images.md).
+Skip this step when there is no evidence to share.
+
+Report the URL, the commits and any fold made, artifact links or inline
+uploads and any gaps, each `REVIEW.md` Human review path the PR touches, then
 anything skipped: regrouping declined, verification
 missing, motivation the session lacked, a `REVIEW.md` interview skipped or
 declined.

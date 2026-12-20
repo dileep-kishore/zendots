@@ -1,76 +1,82 @@
-# Images in PR descriptions
+# PR evidence
 
-GitHub stores an image dragged into a PR description as a `user-attachments`
-file, but no API or `gh` command performs that upload. An agent hosts images
-in the repository instead, on one orphan branch per repository: `pr-assets`.
-Each PR's images sit under `<name>/`, usually the head branch without its
-`type/` prefix, and each link pins the commit that added them:
+Keep screenshots out of Git. Leave `pr-assets`, older image branches and
+historical links intact. Use T3's PR tools where available, including
+`pull_request_read` with `artifacts` and `pull_request_update` for body edits.
+Use the CLI for operations the host lacks, such as uploading files.
 
-```
-https://github.com/<owner>/<repo>/blob/<commit>/<name>/<file>?raw=true
-```
+## Prepare
 
-`blob/...?raw=true` renders in public and private repositories for anyone who
-can read the repository.
+Use real captures of the reviewed build. Record its full commit ID. For a
+comparison label the baseline too. Retake captures if the result changed.
+Keep files in ignored storage.
 
-## Rules
+- Default to a short Markdown report with the review question and captioned
+  screenshots, such as `![Previous layout](./before.png)`. Keep the files
+  beside the report. Give each image meaningful alt text.
+- If the user explicitly approves publishing an HTML walkthrough, follow
+  [html-artifact's GitHub export](../../html-artifact/SKILL.md). Use only the
+  checked reviewer edition. Never upload a personal summary or draft folder.
+- For an explicit request for inline screenshots, use the Inline command
+  after the same privacy and revision checks.
 
-- Upload with `scripts/pr-images.py`. It commits on top of `pr-assets`
-  without touching the working tree or the current branch, and prints the
-  Markdown lines to paste.
-- Never commit screenshots to the PR's own branch: they would merge into the
-  default branch.
-- Never create a second image branch (`pr-assets/<name>`, `pr-images`,
-  `screenshots`). Git cannot hold `pr-assets/<name>` next to `pr-assets`, and
-  every extra branch is one more ref someone deletes by accident.
-- Never delete, rename, or force-push `pr-assets`. Merged PRs link to commits
-  that only this branch keeps reachable, and GitHub garbage-collects
-  unreachable commits, breaking those images.
-- A retaken screenshot can reuse its filename. Older links pin older commits,
-  so they keep showing the original.
+Before each write, follow [PR prose](pr-prose.md). Inspect every image,
+embedded asset and its metadata for sensitive content. Strip private details
+or recapture. Run `~/.agents/skills/linear-track/scripts/repo-link.sh scan
+--text FILE` separately on each outgoing document, the final PR text and a
+list of artifact names, attachment paths and alt text. Proceed only on exit
+0. An upload itself publishes data, even if a later step fails.
 
-## When the script refuses: per-PR image branches exist
+## Publish after the PR exists
 
-Repositories that predate this convention may have one orphan branch per PR,
-such as `pr-assets/chat-widgets`. The script refuses to run there. Open the PR
-without images, report the refusal, and ask the user before consolidating:
-consolidation deletes remote branches.
+Set `pr` to the PR URL and `sha` to the full tested commit ID. Confirm the
+live head matches before publishing and again before linking. If it moved,
+recheck the evidence against the new head first. For updates, find existing
+reports across commits with `gh pr-artifact list "$pr" --commit all`. Check
+the author, name, type and latest contents before replacing your own report.
+Reuse its name and type for a new version. Preserve others' edits.
+Keep the complete report and all intended images on each refresh.
 
-Consolidation keeps every old commit reachable, so no merged PR changes. One
-merge commit takes all the old tips as parents and holds each branch's files
-under a folder named after it. GitHub rejects creating `pr-assets` and
-deleting `pr-assets/<x>` in one push, so a temporary branch holds the commit
-while the old branches go. Each delete is leased to the tip the commit
-includes, and all go in one atomic push: if someone pushed to an old branch
-meanwhile, nothing is deleted and the recipe stops; run it again. Run it in
-bash; zsh does not split the unquoted lists:
+Use the applicable command from the report directory. The extension is
+`github/gh-pr-artifact`. Repeat `--attach` for each Markdown attachment.
+HTML embeds its assets.
 
 ```bash
-bash -euo pipefail <<'EOF'
-git fetch --quiet origin '+refs/heads/pr-assets/*:refs/remotes/origin/pr-assets/*'
-names=$(git for-each-ref --format='%(refname:strip=4)' 'refs/remotes/origin/pr-assets/')
-index=$(mktemp -d)/index parents="" leases="" deletes=""
-for name in $names; do
-  tip=$(git rev-parse "refs/remotes/origin/pr-assets/$name")
-  GIT_INDEX_FILE=$index git read-tree --prefix="$name/" "$tip"
-  parents+=" -p $tip"
-  leases+=" --force-with-lease=refs/heads/pr-assets/$name:$tip"
-  deletes+=" :refs/heads/pr-assets/$name"
-done
-tree=$(GIT_INDEX_FILE=$index git write-tree)
-commit=$(git commit-tree "$tree" $parents -m "chore: collect PR images on one branch")
-git push --quiet origin "+$commit:refs/heads/pr-assets-tmp"
-git push --quiet --atomic $leases origin $deletes
-git push --quiet origin "$commit:refs/heads/pr-assets"
-git push --quiet origin :refs/heads/pr-assets-tmp
-git fetch --quiet --prune origin
-echo "pr-assets $commit"
-EOF
+gh pr-artifact publish "$pr" --commit "$sha" --name "Visual comparison" \
+  --body-file report.md --attach ./before.png --attach ./after.png
 ```
-
-Afterwards, fetch one image from each affected PR at its pinned commit to
-confirm it still resolves:
 
 ```bash
-gh api "repos/<owner>/<repo>/contents/<file>?ref=<commit>" -q .size
+gh pr-artifact publish "$pr" --commit "$sha" 'review.html#Implementation walkthrough'
 ```
+
+Read the published artifact by number. If needed use
+`gh pr-artifact view "$pr" "$number"`. Verify the author, name, type, commit,
+full body and every attachment URL. A truncated preview cannot establish completeness.
+Check the rendered result when available and report any unverified rendering.
+Link the verified artifact at `$pr/artifacts/$number` with a short prompt
+under the relevant Solution paragraph.
+
+## Inline
+
+When requested or when the reviewer cannot use artifacts, place the local
+Markdown references in the PR body under the relevant paragraph. Save the
+merged body beside the images, then use native GitHub attachments.
+
+```bash
+gh pr edit "$pr" --body-file body.md --attach ./before.png --attach ./after.png
+```
+
+## Preserve the PR
+
+Immediately before any body edit, reread the live body, merge others' edits
+and repeat the privacy check. Keep all template sections, especially
+`## Check in the UI` and its release steps. Replace affected links in place.
+Read back the result and check that every local image reference became a
+GitHub attachment and unrelated text survived.
+
+A nonzero exit can mean a partial upload. Inspect saved state before retrying,
+repair missing media and avoid duplicate uploads. If artifacts are unavailable,
+use Inline for approved screenshots unless the user ruled it out. If HTML or
+media cannot be published, keep the files local, flag any stale references
+and report the gap. Never fall back to an image branch.

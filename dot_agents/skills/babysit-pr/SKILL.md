@@ -217,15 +217,9 @@ Do not fold the round into earlier commits to keep the count down. Rewriting
 what is already pushed costs the reviewer their "changes since I last looked"
 diff and marks open threads outdated, which is worse than the extra commit.
 
-When a fix changes what a screenshot in the description shows, retake it,
-upload it with `open-pr`'s `scripts/pr-images.py`, and swap the link with
-`gh pr edit`; never commit it to the branch.
-
-When a fix changes what the description says (a Solution paragraph, a
-Verification line, a stated risk), update those sentences in the same round.
-Read the live body with `gh pr view <number> --json body` right before
-editing, change only the affected sentences, keep what others added, and
-write it back with `gh pr edit <number> --body-file -`.
+Check the PR's linked artifacts and inline images against the fix. Retake
+affected screenshots and revise changed claims, including verification and
+risks. Keep existing HTML publication within the user's approved scope.
 
 Note the push time for step 7's wait, push, then capture the new head. Push
 only when the Linear privacy scan exits 0, and scan each reply the same way
@@ -236,8 +230,15 @@ base=$(gh pr view <number> --json baseRefName -q .baseRefName)
 ~/.agents/skills/linear-track/scripts/repo-link.sh scan --base "origin/$base" || exit 1
 date -u +%Y-%m-%dT%H:%M:%SZ
 git push
-git rev-parse --short HEAD
+git rev-parse HEAD
 ```
+
+After the push, follow [PR evidence](../open-pr/references/pr-images.md)
+to refresh affected artifacts under their existing names for the full tested
+SHA and replace stale inline images with native attachments. Never relabel
+old evidence without rechecking it. Report gaps and flag stale links.
+Reread the live body, preserve others' edits, scan the revised text and
+update only affected sentences and links in this round.
 
 ## 5. Reply, then resolve
 

@@ -109,6 +109,54 @@ bindings, both themes. Drive every interactive figure as
 `references/interactive.md` describes. If the audit could not run, say so in
 the delivery rather than treating the checker as visual proof.
 
+## GitHub review export (optional)
+
+For a PR walkthrough or a review to revisit later, keep the local page and
+its runtime intact. Build a separate edition from selected public-facing
+facts. Use this mode instead of the template steps above for that copy only.
+Preparing a copy does not authorize publishing a personal artifact.
+
+Write `review.json` in the ignored feature folder. Use plain text. Lead with
+the decision a reviewer should make. Include what changed, trade-offs,
+remaining risks and the evidence you actually checked for that revision.
+
+```json
+{
+  "title": "Session controls",
+  "lead": "Can you still find Stop beside the model picker?",
+  "sections": [{
+    "heading": "The active session",
+    "body": "Compare the placement of Stop while a reply streams.",
+    "before": {"file": "before.png", "alt": "Stop below the input"},
+    "after": {"file": "after.png", "alt": "Stop beside the picker"},
+    "caption": "The same session during a reply.",
+    "evidence": "Describe the check, result and any limits here."
+  }]
+}
+```
+
+Each section needs a heading and body. A section with images also requires
+a nonempty `caption`. Evidence expands on demand. For one visual use
+`image` instead of the pair, with the same file and alt fields.
+Omit images and caption for text alone. Render diagrams or charts locally
+and capture their useful states first. Use only inspected PNG, JPEG or WebP
+files within the manifest directory. Check text, pixels and metadata for
+private details. No scripts, remote fonts or sibling files travel with the page.
+
+```bash
+skill=~/.agents/skills/html-artifact
+bun "$skill/scripts/github.ts" review.json review.html "$tested_sha"
+python3 "$skill/scripts/check.py" review.html
+bun "$skill/scripts/audit.ts" review.html
+```
+
+Supply the full reviewed commit and a fresh output path. The exporter
+never overwrites a file. Verify offline that every image loads, Before
+and After switch with mouse and keyboard, and Evidence opens. Keep large
+galleries in Markdown. For an authorized upload follow
+[PR evidence](../open-pr/references/pr-images.md), including its privacy
+scan, revision check and verification of the published result.
+
 ## 7. Deliver
 
 Use the project's established ignored artifact folder, otherwise
