@@ -1,0 +1,9 @@
+{{- if stat (joinPath .chezmoi.homeDir ".local/bin/superwhisper") -}}
+// Written by Superwhisper whenever its shortcuts change; edits here are replaced.
+// Change the keys in Superwhisper's settings. niri's config.kdl includes this file.
+binds {
+    Super+Z repeat=false hotkey-overlay-title="Superwhisper: start or stop dictation" { spawn "{{ .chezmoi.homeDir }}/.local/bin/superwhisper" "niri-key" "toggle"; }
+    F9 hotkey-overlay-title="Superwhisper: hold to dictate" { spawn "{{ .chezmoi.homeDir }}/.local/bin/superwhisper" "niri-key" "hold"; }
+    Shift+Escape repeat=false hotkey-overlay-title="Superwhisper: cancel dictation" { spawn "{{ .chezmoi.homeDir }}/.local/bin/superwhisper" "niri-key" "cancel"; }
+}
+{{ end -}}

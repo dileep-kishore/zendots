@@ -466,10 +466,6 @@ binds {
     // toggles, not push-to-talk, since niri binds only fire on key press.
     // repeat=false is required: these are toggles, and niri binds repeat by
     // default, so holding the key re-fires spawn and flips recording on/off.
-    // Mod+Z runs the post-processing prompt; Mod+Shift+Z keeps raw transcription.
-    Mod+Z repeat=false {
-        spawn "handy" "--toggle-post-process"
-    }
     Mod+Shift+Z repeat=false {
         spawn "handy" "--toggle-transcription"
     }
@@ -809,3 +805,6 @@ binds {
  // Application switch keybinds
     // NOTE: These were moved to wlr-which-key
 }
+
+// Superwhisper's dictation shortcuts. Change them in Superwhisper's settings.
+include optional=true "superwhisper.kdl" // superwhisper: managed shortcuts
