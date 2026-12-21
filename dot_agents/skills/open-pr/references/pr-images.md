@@ -7,16 +7,18 @@ Use the CLI for operations the host lacks, such as uploading files.
 
 ## Prepare
 
-Use real captures of the reviewed build. Record its full commit ID. For a
-comparison label the baseline too. Retake captures if the result changed.
+Record the full tested commit ID. For visual evidence, use real captures
+of that build, label the baseline and retake captures if the result changed.
 Keep files in ignored storage.
 
-- Default to a short Markdown report with the review question and captioned
-  screenshots, such as `![Previous layout](./before.png)`. Keep the files
-  beside the report. Give each image meaningful alt text.
-- If the user explicitly approves publishing an HTML walkthrough, follow
-  [html-artifact's GitHub export](../../html-artifact/SKILL.md). Use only the
-  checked reviewer edition. Never upload a personal summary or draft folder.
+- For a small change or a large gallery, write a short Markdown report with
+  the review question and captioned screenshots. Keep the images beside
+  the report and use meaningful alt text, such as `![Previous layout](./before.png)`.
+- For an interactive comparison or walkthrough, follow
+  [html-artifact's GitHub export](../../html-artifact/SKILL.md). Build a
+  separate page from verified facts and selected visuals, even when a local
+  summary exists. Publishing a personal draft requires explicit approval.
+  Never upload the draft folder.
 - For an explicit request for inline screenshots, use the Inline command
   after the same privacy and revision checks.
 

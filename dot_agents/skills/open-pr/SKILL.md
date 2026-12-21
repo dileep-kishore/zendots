@@ -146,12 +146,21 @@ diff does not show, a related issue, and how to undo the change when
 migration, external state). Never an empty section. Never a
 file-by-file summary.
 
-For screenshots the session took of a visible change or the user requests,
-prepare a Markdown PR artifact. Use native inline attachments when requested
-or when artifacts are unavailable. Keep personal drafts local. An HTML
-walkthrough for a second opinion or a PR to revisit needs explicit approval
-to publish. Follow [PR evidence](references/pr-images.md) for preparation,
-privacy checks and publication. Leave the body free of placeholder links.
+A request to open a PR covers evidence made for its reviewers. Choose the
+format without another approval round. Follow the user's scope and the
+repository's publication rules. Skip the artifact if the description alone
+answers the review question.
+
+- For a small UI change, use a Markdown artifact with captioned screenshots.
+- For a substantial UI change, build an interactive HTML comparison of the
+  same screens before and after. Focus on what reviewers need to judge.
+- For a complex architecture change or large refactor, use an HTML
+  walkthrough when a diagram, trade-offs or review order will help.
+
+Keep personal drafts local. Follow [PR evidence](references/pr-images.md)
+for preparation, privacy checks, publication and native inline attachments
+when requested or when artifacts are unavailable. Leave placeholder links
+out of the body.
 
 Keep it to what a reviewer can read before opening the diff. A PR with more
 logical changes gets more Solution paragraphs, not longer ones. Under three
