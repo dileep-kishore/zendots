@@ -147,9 +147,10 @@ that to 100% on the MacBook's built-in display only. OmniWM matches the entry
 by display UUID (`37D8832A-…`), so external monitors keep 50% and the macmini
 ignores the entry. `omniwmctl query displays` prints each display's UUID.
 
-Fifteen app rules set initial workspace placement for standard windows, including
-Chrome and Helium to 1, T3 Code and Orca to 2, Claude to 3, Notion to 6, Slack
-to 7, and Zotero to 8. The complete assignments are in the file's
+OmniWM places standard windows for Ardia, Chrome, and Helium on workspace 1.
+The default browser is set separately in macOS on each Mac. Other rules place
+T3 Code and Orca on 2, Claude on 3, Notion on 6, Slack on 7, and Zotero on 8.
+The complete assignments are in the file's
 `appRules` entries, alongside app-specific minimum window sizes. Rules
 match bundle IDs, which can differ from the app name: ChatGPT.app is
 `com.openai.codex` and Grok Bot.app is `com.anysphere.sand`. Read an app's ID
