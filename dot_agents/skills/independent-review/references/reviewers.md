@@ -18,12 +18,14 @@ dropped Argon and set the Gemini seat's order across the work and personal
 accounts, after a 42-agent run used up the lab's weekly Antigravity cap
 (see [Accounts](#accounts)). On 16 December 2026 the user replaced GPT-6.2
 Sol with GPT-6.3 Astra in every Sol seat, keeping the work-then-personal
-account order. The benchmark and log rows below that name Sol are Sol runs.
+account order. The benchmark and log rows below that name Sol are Sol runs. On 22 December
+2026 the user replaced Claude Opus 5.5 with Opus 5.6 in every Opus seat;
+earlier rows that name Opus are runs of older versions.
 
 | Rank | Reviewer | Family | Seats |
 |---|---|---|---|
 | 1 | GPT-6.3 Astra, high effort | OpenAI | tiers 1-3 when Codex did not write the change; verifier |
-| 1 | Claude Opus 5.5, high effort | Anthropic | tiers 1-3 when Codex wrote the change; verifier |
+| 1 | Claude Opus 5.6, high effort | Anthropic | tiers 1-3 when Codex wrote the change; verifier |
 | 2 | Gemini 4 Neon, high thinking, through Antigravity | Google | tiers 2-3 |
 | 3 | Grok 4.7, high effort, through Cursor | xAI | tier 3 |
 | - | Gemini 4 Carbon, high thinking, through Antigravity | Google | Neon's fallback in tiers 2-3 |
@@ -262,7 +264,7 @@ report: save it unchanged to the report path.
 | Carbon | `providerInstanceId:` the Antigravity instance for the step, `model: "gemini-4-carbon"`, `options: {thought_level: "high"}` | `agy --mode plan --model gemini-4-carbon-high --add-dir <private dir> --output-format stream-json --print-timeout 30m -p "<prompt>" > <events.jsonl>`, run from the checkout in the background |
 | Claude Sonnet | `providerInstanceId: "claudeAgent"`, `model: "claude-sonnet-5-5"`, `options: {effort: "high"}` | `env -u ANTHROPIC_API_KEY claude -p --model claude-sonnet-5-5 --effort high --permission-mode plan "<prompt>" > <report>` |
 | Grok | `providerInstanceId: "cursor"`, `model: "grok-4.7"`, `options: {reasoning_effort: "high", fastMode: false}` | `cursor-agent -p --trust --mode plan --model grok-4.7-high --output-format text "<prompt>" > <report>`, run from the checkout |
-| Claude Opus | `providerInstanceId: "claudeAgent"`, `model: "claude-opus-5-5"`, `options: {effort: "high"}` | `env -u ANTHROPIC_API_KEY claude -p --model claude-opus-5-5 --effort high --permission-mode plan "<prompt>" > <report>` |
+| Claude Opus | `providerInstanceId: "claudeAgent"`, `model: "claude-opus-5-6"`, `options: {effort: "high"}` | `env -u ANTHROPIC_API_KEY claude -p --model claude-opus-5-6 --effort high --permission-mode plan "<prompt>" > <report>` |
 
 `<prompt>` is one short line: read the brief at its absolute path and follow
 it. T3 offers no read-only runtime mode, so read-only rests on the brief and

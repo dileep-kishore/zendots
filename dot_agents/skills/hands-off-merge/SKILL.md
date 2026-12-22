@@ -77,9 +77,8 @@ Outside T3 every wait is bounded, so check the clock after each one.
    If a gate cannot be cleared, switch to `hands-off-ready`. Leave the PR
    open and name the blocker in the question.
 7. **Merge** with `merge-pr`, through branch protection as configured.
-8. **Report**, leading with the PR link and the merge commit, then the proof,
-   the score line, and each decision you made for the user, under the
-   headings Blocked on me, Changed, Found.
+8. **Report**, leading with the PR link and that it is merged, then what was
+   checked, remaining risks, and each decision you made for the user.
 
 ## Asking
 

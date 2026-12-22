@@ -56,9 +56,8 @@ and report one verdict:
 - **Blocked:** what prevents readiness, what you tried, and what is needed,
   asked as hands-off-merge's Asking section describes.
 
-Report the PR link, final head, verdict, proof, score line, remaining risks,
-and that the PR is still open and unmerged and whether it is a draft, under
-the headings Blocked on me, Changed, Found.
+Report the PR link, verdict, what was checked, remaining risks, and that the
+PR is still open and unmerged and whether it is a draft.
 
 Locally maintained. Adapted from tstack's
 [full-stop](https://github.com/t3dotgg/tstack/blob/main/skills/full-stop/SKILL.md).

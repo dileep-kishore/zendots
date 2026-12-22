@@ -21,7 +21,7 @@ Finders fill the seats of a tier from the ranked roster in
 family that wrote the change and gives each reviewer's launch route.
 
 - **Tier 1**, the default: one finder, GPT-6.3 Astra when Claude wrote the
-  change and Claude Opus 5.5 when Codex wrote it.
+  change and Claude Opus 5.6 when Codex wrote it.
 - **Tier 2**: two cross-family finders, adding Gemini 4 Neon, plus Claude
   Sonnet 5.5 when Claude wrote the change. The Gemini seat tries Neon on the
   work account, Neon on the personal account, Carbon on the work account,
@@ -293,6 +293,12 @@ such as "this call only drops cache entries that are already dead". For each,
 give the `verify-this` evidence level it reached and the check behind it,
 running a cheap check yourself when one exists, or mark it unproven. An
 unproven safety fact is a coverage gap and refutes no finding.
+
+When this review ran as a step of your own build, keep the account below in a
+private report file. Tell the user the verdict in a sentence, what you fixed in
+a sentence, each finding left open or declined and why, and any seat that
+failed, fell back or needs a sign-in. When the user asked for the review, the
+findings are the answer, so present them.
 
 Present a one-line verdict, then the safety facts, then CONFIRMED findings,
 then PLAUSIBLE and UNVERIFIED ones labeled with the step left unproven, most

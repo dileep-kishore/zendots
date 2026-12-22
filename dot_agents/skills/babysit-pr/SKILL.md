@@ -1,6 +1,6 @@
 ---
 name: babysit-pr
-description: Use when review comments on a pull request need answering — "address the comments on the PR", "look at what the review bot found", "babysit PR 15", "respond to the review feedback". Waits for the review bots, then closes every unresolved review thread by fixing or rebutting it, replying in the thread, and resolving it.
+description: Use when review comments on a pull request need answering — "address the comments on the PR", "babysit PR 15", "respond to the review feedback". Not for only reading or summarizing what reviewers found. Waits for the review bots, then closes every unresolved review thread by fixing or rebutting it, replying in the thread, and resolving it.
 ---
 
 # Babysit PR
@@ -324,7 +324,9 @@ instead of patching around it.
 
 ## 7. Report, or go another round
 
-Report:
+Tell the user whether the PR is ready, what still needs them and why, any
+finding declined or thread left open, and any check or reviewer that failed or
+is unconfirmed. Keep the full record in the task file, not in a PR comment:
 
 - threads and summary findings answered, split into fixed, rebutted, and
   declined, with the declined ones as a follow-up list

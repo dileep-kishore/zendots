@@ -222,11 +222,11 @@ Once the PR exists, publish and verify the prepared evidence against its
 tested head and add the direct links per [PR evidence](references/pr-images.md).
 Skip this step when there is no evidence to share.
 
-Report the URL, the commits and any fold made, artifact links or inline
-uploads and any gaps, each `REVIEW.md` Human review path the PR touches, then
-anything skipped: regrouping declined, verification
-missing, motivation the session lacked, a `REVIEW.md` interview skipped or
-declined.
+Tell the user the URL, what the PR changes for them, each `REVIEW.md` Human
+review path it touches, any commits you folded, and anything skipped:
+regrouping declined, verification or evidence missing, motivation the session
+lacked, a `REVIEW.md` interview skipped or declined. The commit list and
+artifact links are in the PR, so leave them out.
 
 ## 8. Hand over to review
 

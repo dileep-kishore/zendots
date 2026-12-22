@@ -252,10 +252,8 @@ this step: other hosts leave the report where the user reads it.
 
 ## Output
 
-Lead with the outcome: merged PRs with their merge SHAs, or the gate that
-stopped the run and the PR it stopped on. Then one line per cleanup result,
-copied from the script (`removed-worktree`, `deleted-branch`,
-`deleted-remote-branch`, `fast-forwarded`, `skipped-fast-forward`, or the
-refusal). Also list the artifact paths removed, summaries preserved with
-their destination paths, and anything retained or unverified with its reason.
-Say when the thread was pinned rather than settled.
+Lead with the outcome: the merged PRs, or the gate that stopped the run and
+the PR it stopped on. When every cleanup step succeeded, say so in one
+sentence. Otherwise name each refusal, `skipped-fast-forward`, and anything
+retained or unverified, with its reason. Give the path of any summary you
+preserved, and say when the thread was pinned rather than settled.

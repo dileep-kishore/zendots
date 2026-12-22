@@ -167,8 +167,8 @@ work, its summary matches the code and the PR, each change of the kinds the
 reference lists has its dated comment, and a finished one has its result
 comment. Cancel any issue created only for testing and remove it from its
 project, since the Linear tools cannot delete issues, then tell the user it
-can be deleted in the app. List each issue as a link with its status in your
-report.
+can be deleted in the app. In your report, link an issue only when the
+user asked about it, a match is unresolved, or an update failed.
 
 ## Repo links
 
