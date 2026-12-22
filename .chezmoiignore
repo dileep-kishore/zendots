@@ -35,6 +35,10 @@ Makefile
 # `chezmoi add ~/.agents` would pull tens of MB of upstream trees into the repo.
 .agents/runtimes/
 
+# Ardia's Command Line plugin installs and updates both skills.
+.agents/skills/ardia
+.agents/skills/cua-driver
+
 # bin
 bin/
 # sketchybar helpers compile C sources into nested bin/ dirs. The pattern
