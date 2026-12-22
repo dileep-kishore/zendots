@@ -5,17 +5,19 @@ description: Use when a request asks to build, brainstorm, or design a feature t
 
 # Plan a feature
 
-The user steers at the start, then leaves the build to run unattended. They
-answer one batch of questions and read one summary page, then approve once. A
-decision you could have asked now but raise mid-build costs them a session.
+The user answers one batch of questions at the start and then leaves. You write
+the spec, have the council review it, build it, review the build, and finish
+with one HTML summary page, which is the next thing they read. Never stop in
+between to show a plan or ask for approval. A decision you could have asked at
+the start but raise mid-build costs them a session.
 
 Size the work first. The paperwork grows with it:
 
 | Size | Before code | After the build |
 |---|---|---|
 | Small: an obvious change to one or two files, no major decision open | Nothing; say you skipped the spec | The usual check and review |
-| Feature: fits one session | Questions, `spec.md`, `spec-intent.md`, `summary.html`; a design review when section 3 calls it risky | Done checks, review against the spec, page refreshed |
-| Large: several sessions or PRs | The same, plus `plan.md` | The same, per PR |
+| Feature: fits one session | Questions, `spec.md`, `spec-intent.md`, a council review of the spec | Done checks, review against the spec, `summary.html` |
+| Large: several sessions or PRs | The same, plus `plan.md`, reviewed with the spec | The same, per PR |
 
 Feature files go in `docs/drafts/<date>-<feature>/`, which the global gitignore
 covers, unless the project's instructions name another ignored folder. A
@@ -29,8 +31,8 @@ there and ask where to put it.
 
 When the user asks to turn the conversation into a spec, skip the questions in
 section 2 and fill the intent file from the conversation, each decision beside
-the quote that settled it. When the user asks only for a spec or a plan, stop
-after section 5 without asking to build.
+the quote that settled it. When the user asks only for a spec or a plan, write
+`summary.html` after section 5 and stop without asking to build.
 
 ## 1. Read before asking
 
@@ -66,9 +68,9 @@ your recommendation first and labeled as recommended, a one-line reason for
 it, and enough background to answer without the scrollback. Facts you need
 from the user, such as a path or a login, follow the questions as a separate
 list. Before sending, check that every decision the spec will need is asked or
-settled; ask a second round only when an answer or the design review opens a
-new major decision. If the user says to proceed without questions, decide the
-routine choices, record them as assumptions, and still ask the major ones.
+settled; ask a second round only when an answer opens a new major decision.
+If the user says to proceed without questions, decide the routine choices,
+record them as assumptions, and still ask the major ones.
 
 ## 3. Write the spec
 
@@ -87,17 +89,9 @@ into the spec so a later session follows them without this skill.
 Every consequential choice the spec makes that the user did not answer goes in
 the intent file and on the summary page as an undiscussed default: a threshold
 or tolerance in a done check, a sampling rule, a cap, and any routine change
-to an answered decision made during self-review or design review. A review
-finding that needs a major decision, including a major change to an answered
-one, is asked the way section 2 asks; the intent file keeps the original quote
-and logs the new answer. Check the spec against the intent file: every answer
-is reflected, nothing contradicts, and every done check can run.
-
-Run `independent-review` on the spec as a design review only when the work is
-risky: several PRs, deleting or migrating stored data, authentication or
-permissions, or a public interface or config key other people use. Fix what
-its verifier confirms. Otherwise skip it and say so on the page; the final
-review checks the build against the spec.
+to an answered decision made during self-review or design review. Check the
+spec against the intent file: every answer is reflected, nothing contradicts,
+and every done check can run.
 
 ## 4. Plan large work
 
@@ -107,23 +101,29 @@ files each may touch, and its done check. A plan holds no code and no
 task-by-task steps; keep your own task list while you build. A PR without a
 new test names the existing check that covers it.
 
-## 5. Get approval
+## 5. Council review, then build
 
-Write `summary.html` in `html-artifact`'s feature-page format: an overview, the
-key decisions with the undiscussed defaults first, one design diagram, the
-done checks, and what is out of scope, plus the plan's order when there is a
-plan. Its approval item names where the work ends (a branch, a PR, or a
-merge) and whether that came from the user or the default. Present only the key decisions and link the page. Write no code until
-the user approves. When the request asked for the build, approval covers it
-through the end state the user chose in section 2. At the approval, create or
+Run `independent-review` on the spec, and on `plan.md` when there is one, as a
+tier 3 (council) design review. Fix what its verifier confirms. A finding that
+opens a major decision follows the first build rule below. When a seat stays
+empty, go on with the reviewers that ran and say so on the page.
+
+Then start the build in the same turn. The user's answers in section 2 are the
+go-ahead, through the end state chosen there. At the build start, create or
 adopt the Linear issue as `linear-track` step 3 says, unless the user chose to
 leave Linear out.
 
 ## 6. Build rules (copy into the spec)
 
+- Keep going to the end state without asking. When a major decision comes up
+  after the questions, from the council or the build, take the option you
+  recommend if it can be undone. Log it in the intent file as decided without
+  the user, with the other option and how to switch. Stop and ask only when it
+  cannot be undone, contradicts an answer the user gave, passes an agreed
+  budget, or needs an approval the global instructions reserve; finish all
+  work that does not depend on it first.
 - Make a routine change to the spec when planning or the build hits a
-  problem, and log it in one line in the intent file's amendment log. A new
-  major decision follows the mid-run rule in the global instructions.
+  problem, and log it in one line in the intent file's amendment log.
 - Leave the user's quoted words as written. Correcting a done check or
   excluding something the user asked for keeps the original and the evidence.
 - Run the done checks before the final review, and rerun the affected ones
@@ -134,6 +134,8 @@ leave Linear out.
 - Put each decision a later maintainer needs in the PR description, or, when
   the work lands without a PR, in the commit message body or a tracked
   decision record. The spec folder is ignored and disposable after merge.
-- Before cleanup, refresh the summary page the spec links with the
-  undiscussed defaults, each done check's result and revision, and every
+- After the last review fixes and before cleanup, write `summary.html` in
+  `html-artifact`'s feature-page format, at the path the spec links, and end by
+  linking it. Lead its decisions with those made without the user, then the
+  undiscussed defaults. Give each done check's result and revision, and every
   change to the user's requests or a done check.

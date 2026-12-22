@@ -58,7 +58,9 @@ git show "$base:REVIEW.md" >/dev/null 2>&1 || git show HEAD:REVIEW.md >/dev/null
 `$base` is the PR or branch base, `HEAD` for working changes or current-tree
 audits, or the requested revision for a committed audit. The filesystem checks
 still work when an unborn repository has no HEAD. When it
-prints `missing`, run [write-review-md](../../write-review-md/SKILL.md).
+prints `missing`, run [write-review-md](../../write-review-md/SKILL.md). During
+a `plan-feature` build the user is away and cannot answer its questions, so
+review without the file and say in the final report that it is missing.
 A file that exists anywhere on the branch, approved or not, never starts a
 second draft.
 

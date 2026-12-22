@@ -100,7 +100,7 @@ build goes into the tracking issue's **Links**.
 
 ## 3. Create or adopt the issue
 
-At the user's OK on the summary page (`plan-feature` section 5), act on the
+When the build starts (`plan-feature` section 5), act on the
 tracking choice already made: adopt the issue named in the request or chosen
 in the batch; create nothing when the user chose to leave Linear out or the
 repo's link is `none`; otherwise create one issue. A named issue for work
@@ -125,8 +125,8 @@ workbench repo, goes there instead. Ask in the batch when it is not plain.
 - Work across several PRs: one sub-issue per PR in `plan.md`'s order, each
   with the `agent` label, blocked by the one before it, with its own short
   summary.
-- One comment: approved on <date>, or started on <date> without a spec and
-  why it is tracked, and where the work ends.
+- One comment: started on <date>, where the work ends, and, when there is no
+  spec, why it is tracked.
 
 ## Show the issue
 

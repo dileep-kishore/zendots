@@ -30,11 +30,12 @@ family that wrote the change and gives each reviewer's launch route.
   Move up to it without asking
   when the change is large (roughly 1,000+ changed lines) or touches
   authentication, authorization, persistent data or migrations, money, or
-  concurrency; for a design review; and when the user asks for a dual, total,
-  pair, or deep review.
+  concurrency; for a standalone design review; and when the user asks for a
+  dual, total, pair, or deep review.
 - **Tier 3**, the council: three finders, adding Grok 4.7 to tier 2's
   cross-family pair, with the same Gemini fallback order. Only
-  when the user asks for a council.
+  when the user asks for a council, and for every spec review `plan-feature`
+  starts.
 
 Shape is separate from tier. Each finder reviews the whole scope by default.
 **Deep** review instead gives each finder one lens from
@@ -74,7 +75,7 @@ Respect explicit file or staged-only scopes rather than widening them.
 
 When the change was built from a spec (`plan-feature`), copy the spec's
 decisions and done checks into the intent as requirements, with the spec's
-path, so finders check the build against what the user approved.
+path, so finders check the build against what the user asked for.
 
 - **Working changes:** inspect staged and unstaged changes with `git diff HEAD`
   and untracked files with `git status --short --untracked-files=all`. Untracked
