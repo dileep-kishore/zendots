@@ -9,8 +9,10 @@ All timestamps in both formats are UTC; cite them as UTC.
 ## Claude Code
 
 - Location: `~/.claude/projects/<slug>/<session-id>.jsonl`, one file per
-  session. `<slug>` is the absolute checkout path with every `/` replaced by
-  `-`, so `/home/dileep/zendots` becomes `-home-dileep-zendots`.
+  session. `<slug>` is the absolute checkout path with every character that
+  is not a letter or digit replaced by `-`, so `/home/dileep/.t3/worktrees/a`
+  becomes `-home-dileep--t3-worktrees-a`. Past 200 characters Claude Code cuts
+  the name and adds a suffix; match on its start instead.
 - Each line is one JSON record. `type` is `user`, `assistant`, `system`,
   `attachment`, or bookkeeping (`last-prompt`, `mode`, `permission-mode`,
   `file-history-snapshot`). Message records carry `cwd`, `sessionId`,
@@ -22,7 +24,7 @@ All timestamps in both formats are UTC; cite them as UTC.
   auto-memory, not a transcript.
 
 ```bash
-slug=$(pwd | tr / -)
+slug=$(pwd | sed 's/[^A-Za-z0-9]/-/g')
 find ~/.claude/projects/"$slug" -maxdepth 1 -name '*.jsonl' -mtime -7 -exec ls -lt {} +
 grep -l -i '<topic>' ~/.claude/projects/"$slug"/*.jsonl
 grep -n -i '<topic>' <file> | head -40        # then sed -n 'A,Bp' the spans
