@@ -4,6 +4,8 @@ input {
         xkb {
             // NOTE: No need to ctrl:nocaps since I am using home row mods
             layout "us"
+            // Right Alt sends F13 for Superwhisper; see ~/.config/xkb/symbols/custom.
+            options "custom:ralt_f13"
         }
     }
     touchpad {

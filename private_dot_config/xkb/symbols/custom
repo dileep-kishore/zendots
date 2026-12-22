@@ -1,0 +1,6 @@
+// niri cannot bind a lone modifier, so the Keychron globe key (Right Alt)
+// sends F13 for Superwhisper. Dropping Alt_R also removes it from Mod1.
+partial modifier_keys
+xkb_symbols "ralt_f13" {
+    replace key <RALT> { type = "ONE_LEVEL", [ F13 ] };
+};

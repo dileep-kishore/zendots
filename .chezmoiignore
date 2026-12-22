@@ -59,6 +59,7 @@ bin/
 .config/wlr-which-key
 .config/ulauncher
 .config/fontconfig
+.config/xkb
 {{- end }}
 
 # Platform-specific: macOS-only configs (ignore on Linux)

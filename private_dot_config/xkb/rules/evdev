@@ -1,0 +1,5 @@
+// libxkbcommon reads ~/.config/xkb; niri enables these with xkb options.
+! include %S/evdev
+
+! option = symbols
+  custom:ralt_f13 = +custom(ralt_f13)
