@@ -71,7 +71,6 @@
     "skipWorkflowUsageWarning": true,
     "theme": "custom:catppuccin-mocha",
     "editorMode": "vim",
-    "outputStyle": "Plan first",
     "agentPushNotifEnabled": true,
     "modelSettings": {
       "claude-opus-5-6": {
