@@ -8,7 +8,7 @@
 # V2 uses the native agents directory.
 .config/opencode/agent/docs-writer.md
 
-# Subagents are pinned to Opus 5.5; the Fable escalation rule is retired.
+# Subagents are pinned to one Opus model; the Fable escalation rule is retired.
 .claude/rules/subagents.md
 
 # Folded into the writing rules in the global AGENTS.md.

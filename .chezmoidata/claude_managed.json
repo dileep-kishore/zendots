@@ -5,7 +5,7 @@
       "CLAUDE_CODE_SHELL": "/bin/bash",
       "DISABLE_AUTOUPDATER": "1",
       "FORCE_AUTOUPDATE_PLUGINS": "1",
-      "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-5",
+      "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-6",
       "CLAUDE_CODE_LANTERN_PRISM": "1"
     },
     "attribution": {
@@ -21,6 +21,14 @@
     },
     "switchModelsOnFlag": false,
     "syncClaudeAiPlugins": false,
+    "deniedMcpServers": [
+      { "serverName": "claude.ai BioRender" },
+      { "serverName": "claude.ai bioRxiv" },
+      { "serverName": "claude.ai ChEMBL" },
+      { "serverName": "claude.ai Clinical Trials" },
+      { "serverName": "claude.ai Monarch" },
+      { "serverName": "claude.ai Todoist" }
+    ],
     "enabledPlugins": {
       "frontend-design@claude-plugins-official": true,
       "github@claude-plugins-official": false,
@@ -65,7 +73,7 @@
     "editorMode": "vim",
     "agentPushNotifEnabled": true,
     "modelSettings": {
-      "claude-opus-5-5": {
+      "claude-opus-5-6": {
         "effortLevel": "high"
       },
       "claude-fable-5-2": {
@@ -73,6 +81,6 @@
       }
     },
     "bashEditDiffEnabled": true,
-    "model": "claude-opus-5-5"
+    "model": "claude-opus-5-6"
   }
 }
