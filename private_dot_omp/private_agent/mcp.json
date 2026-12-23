@@ -7,6 +7,14 @@
       "headers": {
         "Authorization": "!printf 'Bearer %s' \"$(gh auth token)\""
       }
+    },
+    "parallel": {
+      "type": "http",
+      "url": "https://mcp.parallel.ai/mcp?tools=web_search,web_fetch,web_research",
+      "headers": {
+        "Authorization": "!printf 'Bearer %s' \"$(cat ~/.config/parallel-api-key)\"",
+        "x-parallel-mcp-config": "{\"web_search\":{\"override\":{\"mode\":\"advanced\"}},\"web_research\":{\"override\":{\"reasoning\":{\"effort\":\"low\"}}}}"
+      }
     }
   }
 }

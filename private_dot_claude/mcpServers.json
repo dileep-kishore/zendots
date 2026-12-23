@@ -7,6 +7,14 @@
             "env": {
                 "DISABLE_THOUGHT_LOGGING": "true"
             }
+        },
+        "parallel": {
+            "type": "http",
+            "url": "https://mcp.parallel.ai/mcp?tools=web_search,web_fetch,web_research",
+            "headersHelper": "printf '{\"Authorization\":\"Bearer %s\"}' \"$(cat ~/.config/parallel-api-key)\"",
+            "headers": {
+                "x-parallel-mcp-config": "{\"web_search\":{\"override\":{\"mode\":\"advanced\"}},\"web_research\":{\"override\":{\"reasoning\":{\"effort\":\"low\"}}}}"
+            }
         }
     }
 }

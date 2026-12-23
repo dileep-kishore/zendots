@@ -1,0 +1,2 @@
+{{- /* The key alone, for MCP configs: T3 Code starts agents without the shell's secrets.env. */ -}}
+{{ joinPath .chezmoi.sourceDir "private_dot_config/encrypted_private_secrets.env.age" | include | decrypt | regexFind "(?m)^PARALLEL_API_KEY=.+$" | trimPrefix "PARALLEL_API_KEY=" }}

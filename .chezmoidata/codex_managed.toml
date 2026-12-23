@@ -34,6 +34,13 @@ args = ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-s
 [codex_managed.mcp_servers.linear]
 url = "https://mcp.linear.app/mcp"
 
+[codex_managed.mcp_servers.parallel]
+url = "https://mcp.parallel.ai/mcp?tools=web_search,web_fetch,web_research"
+http_headers_helper = "printf '{\"Authorization\":\"Bearer %s\"}' \"$(cat ~/.config/parallel-api-key)\""
+
+[codex_managed.mcp_servers.parallel.http_headers]
+x-parallel-mcp-config = '{"web_search":{"override":{"mode":"advanced"}},"web_research":{"override":{"reasoning":{"effort":"low"}}}}'
+
 [codex_managed.mcp_servers.sequential-thinking]
 command = "npx"
 args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]

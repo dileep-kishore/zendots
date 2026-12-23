@@ -110,6 +110,14 @@
 				"type": "remote",
 				"url": "https://mcp.grep.app"
 			},
+			"parallel": {
+				"type": "remote",
+				"url": "https://mcp.parallel.ai/mcp?tools=web_search,web_fetch,web_research",
+				"headers": {
+					"Authorization": "Bearer {file:~/.config/parallel-api-key}",
+					"x-parallel-mcp-config": "{\"web_search\":{\"override\":{\"mode\":\"advanced\"}},\"web_research\":{\"override\":{\"reasoning\":{\"effort\":\"low\"}}}}"
+				}
+			},
 			"playwright": {
 				"type": "local",
 				"command": [
