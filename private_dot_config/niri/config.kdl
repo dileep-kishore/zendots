@@ -124,17 +124,17 @@ spawn-at-startup "hypridle"
 // spawn-at-startup "espanso" "daemon"  // Autostarts via systemd
 spawn-at-startup "noctalia"
 spawn-at-startup "awww-daemon"
-spawn-at-startup "google-chrome-stable"
+spawn-at-startup "ardia"
 spawn-at-startup "ghostty"
 spawn-sh-at-startup "sleep 4 && grok-bot"
 // The Macs reach tsuki's T3 server through T3 Connect only while this app runs.
 spawn-sh-at-startup "sleep 4 && t3code-nightly"
-// Stagger these behind the main browser above. Launched in parallel they race
-// for Chromium's profile singleton, and the loser deletes SingletonLock on
-// exit, leaving the survivor with no singleton. Every later launch then starts
-// a second browser on the locked profile: "Something went wrong when opening
-// your profile."
-spawn-sh-at-startup "sleep 6 && google-chrome-stable --app='https://app.superlist.com/'"
+// These web apps still run in Chrome. The first launch starts Chrome, so keep
+// the second well behind it. Launched in parallel they race for Chromium's
+// profile singleton, and the loser deletes SingletonLock on exit, leaving the
+// survivor with no singleton. Every later launch then starts a second browser
+// on the locked profile: "Something went wrong when opening your profile."
+spawn-sh-at-startup "sleep 2 && google-chrome-stable --app='https://app.superlist.com/'"
 spawn-sh-at-startup "sleep 8 && google-chrome-stable --app='https://linear.app/'"
 spawn-sh-at-startup "sleep 4 && notion-app"
 spawn-at-startup "awww-daemon"
@@ -260,7 +260,7 @@ workspace "reference" {
 
 }
 window-rule {
-    match at-startup=true app-id="^google-chrome$"
+    match at-startup=true app-id="^ardia$"
     open-on-workspace "browser"
     default-column-width {
         proportion 1.0

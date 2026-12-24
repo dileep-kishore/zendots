@@ -29,7 +29,7 @@ menu:
     submenu:
       - key: b
         desc: Browser
-        cmd: google-chrome-stable
+        cmd: ardia
       - key: t
         desc: Terminal
         cmd: ghostty
@@ -98,7 +98,7 @@ menu:
         cmd: ~/.config/niri/scripts/window-switcher.sh obsidian
       - key: b
         desc: Browser
-        cmd: ~/.config/niri/scripts/window-switcher.sh google-chrome
+        cmd: ~/.config/niri/scripts/window-switcher.sh ^ardia$
       - key: s
         desc: Slack
         cmd: ~/.config/niri/scripts/window-switcher.sh Slack
